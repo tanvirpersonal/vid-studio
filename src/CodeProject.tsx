@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Code2, Download, FileCode2, FolderOpen, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, Code2, Download, FileCode2, FolderOpen, RefreshCw, X, Sparkles } from 'lucide-react';
+import ProjectCreator, { type ProjectFile } from './ProjectCreator';
 
 type SourceFile = { name: string; text: string; type: string };
 type Props = { onClose?: () => void };
@@ -54,6 +55,7 @@ export default function CodeProject({ onClose }: Props = {}) {
   const [preview, setPreview] = useState('');
   const [diagnostics, setDiagnostics] = useState<{kind:string;message:string;detail:string;at:number}[]>([]);
   const [tab, setTab] = useState<'preview'|'code'|'issues'>('preview');
+  const [projectCreatorOpen, setProjectCreatorOpen] = useState(false);
   const [status, setStatus] = useState('Import an HTML animation project to begin');
   const inputRef = useRef<HTMLInputElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -105,6 +107,7 @@ export default function CodeProject({ onClose }: Props = {}) {
       <header className="code-project-head">
         <div className="code-project-brand"><span><Code2 size={17}/></span><div><b>TANVIR MOTION STUDIO</b><small>CODE-BASED VIDEO EDITOR · HTML / CSS / JS</small></div></div>
         <div className="code-project-actions">
+          <button onClick={() => setProjectCreatorOpen(true)}><Sparkles size={14}/> New AI project</button>
           <button onClick={() => inputRef.current?.click()}><FolderOpen size={14}/> Import animation project</button>
           <button onClick={reload} disabled={!entry}><RefreshCw size={14}/> Reload preview</button>
           <button onClick={download} disabled={!entry}><Download size={14}/> Export entry HTML</button>
@@ -124,6 +127,7 @@ export default function CodeProject({ onClose }: Props = {}) {
       </div>
       <footer className="code-project-foot"><span>Imported code runs in a sandboxed iframe, separate from the Studio interface.</span><span>{entry ? 'Entry: '+entry : 'No project loaded'}</span></footer>
     </section>
+    {projectCreatorOpen && <ProjectCreator onClose={() => setProjectCreatorOpen(false)} onCreated={(created: ProjectFile[], entryName: string, projectName: string) => { const loaded = created as SourceFile[]; setFiles(loaded); setEntry(entryName); setActive(entryName); setSource(loaded.find(f => f.name === entryName)?.text || ''); setPreview(makePreview(loaded.find(f => f.name === entryName)!, loaded)); setDiagnostics([]); setTab('preview'); setStatus('Created project · ' + projectName + ' · saved in selected repository/projects'); setProjectCreatorOpen(false); }}/>} 
     <MessageListener onMessage={onMessage}/>
   </div>;
 }
