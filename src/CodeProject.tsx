@@ -88,7 +88,7 @@ export default function CodeProject({ onClose }: Props = {}) {
     setHostedLoading(true);
     setStatus('Loading hosted project · ' + project.name);
     try {
-      const base = 'projects/' + project.path.replace(/^\\/+|\\/+$/g, '') + '/';
+      const base = 'projects/' + project.path.replace(/^\/+|\/+$/g, '') + '/';
       const manifestResponse = await fetch(hostedUrl(base + (project.manifest || 'project.json')), { cache: 'no-cache' });
       if (!manifestResponse.ok) throw new Error('Could not fetch project.json (' + manifestResponse.status + ')');
       const manifest = await manifestResponse.json();
@@ -101,8 +101,8 @@ export default function CodeProject({ onClose }: Props = {}) {
         const response = await fetch(hostedUrl(urlPath), { cache: 'no-cache' });
         if (!response.ok) throw new Error('Could not load ' + path + ' (' + response.status + ')');
         const blob = await response.blob();
-        const type = blob.type || (/\\.css$/i.test(path) ? 'text/css' : /\\.js$/i.test(path) ? 'text/javascript' : /\\.html?$/i.test(path) ? 'text/html' : 'text/plain');
-        if (/\\.(png|jpe?g|webp|gif|svg|mp3|wav|ogg|mp4|webm|woff2?|ttf|otf)$/i.test(path)) {
+        const type = blob.type || (/\.css$/i.test(path) ? 'text/css' : /\.js$/i.test(path) ? 'text/javascript' : /\.html?$/i.test(path) ? 'text/html' : 'text/plain');
+        if (/\.(png|jpe?g|webp|gif|svg|mp3|wav|ogg|mp4|webm|woff2?|ttf|otf)$/i.test(path)) {
           const dataUrl = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob);
           });
@@ -153,7 +153,7 @@ export default function CodeProject({ onClose }: Props = {}) {
       const manifest = loaded.find(file => file.name === 'project.json');
       const meta = manifest ? JSON.parse(manifest.text) : null;
       const requestedEntry = typeof meta?.entry === 'string' ? meta.entry : '';
-      const html = loaded.find(file => file.name === requestedEntry) || loaded.find(file => /\\.html?$/i.test(file.name));
+      const html = loaded.find(file => file.name === requestedEntry) || loaded.find(file => /\.html?$/i.test(file.name));
       if (!html) throw new Error('No HTML entry file found in the selected project folder.');
       const saveFiles = async (updated: ProjectFile[]) => {
         for (const file of updated) {
