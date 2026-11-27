@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#050812">
+  <title>শেষ চাঁদের মানুষ — Last Man on the Moon</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="film" id="film" aria-label="শেষ চাঁদের মানুষ, a 90 second motion film">
+    <div class="grain"></div>
+    <div class="stars" id="stars"></div>
+    <div class="scene scene-earth active" data-scene="0">
+      <div class="earth-glow"></div><div class="earth"><span class="continent c1"></span><span class="continent c2"></span></div>
+      <div class="moon-ground"><i class="crater cr1"></i><i class="crater cr2"></i><i class="crater cr3"></i></div>
+      <div class="astronaut"><i class="helmet"></i><i class="body"></i><i class="pack"></i></div>
+      <p class="scene-kicker">THE LAST WITNESS</p>
+    </div>
+    <div class="scene scene-memory" data-scene="1">
+      <div class="memory-moon"></div>
+      <div class="memory-figures"><i></i><i></i><i></i><i></i></div>
+      <p class="memory-word word-one">প্রেম</p><p class="memory-word word-two">কবিতা</p><p class="memory-word word-three">MYTH</p><p class="memory-word word-four">SCIENCE</p>
+    </div>
+    <div class="scene scene-phases" data-scene="2">
+      <div class="phase-row"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="phase-line">সময় বদলায়। আকাশ থেকে যায়।</p>
+      <div class="fragments"><span>একটি রাত</span><span>একটি অপেক্ষা</span><span>একটি পৃথিবী</span></div>
+    </div>
+    <div class="scene scene-river" data-scene="3">
+      <div class="river-moon"></div><div class="river-bank"></div><div class="river-water"></div>
+      <div class="child"><i class="child-head"></i><i class="child-body"></i><i class="child-arm"></i></div>
+      <div class="fireflies" id="fireflies"></div>
+      <p class="river-caption">এক মুঠো আলো, এক আকাশ স্বপ্ন</p>
+    </div>
+    <div class="scene scene-return" data-scene="4">
+      <div class="return-earth"></div><div class="return-ridge"></div>
+      <div class="return-astronaut"><i></i><b></b></div>
+      <p class="final-title">আমরা চাঁদকে দেখতাম,<br><em>আসলে খুঁজতাম নিজেদের।</em></p>
+    </div>
+    <div class="vignette"></div>
+    <div class="film-meta"><span>শেষ চাঁদের মানুষ</span><span id="timecode">00:00 / 01:30</span></div>
+    <div class="progress"><i id="progress"></i></div>
+    <button class="play-toggle" id="playToggle" aria-label="Pause or resume">Ⅱ</button>
+    <div class="opening-title" id="openingTitle"><span>A FILM ABOUT THE LAST HUMAN</span><b>শেষ চাঁদের মানুষ</b></div>
+  </main>
+  <script src="main.js"></script>
+</body>
+</html>
