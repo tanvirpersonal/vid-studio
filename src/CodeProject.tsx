@@ -56,6 +56,7 @@ export default function CodeProject({ onClose }: Props = {}) {
   const [diagnostics, setDiagnostics] = useState<{kind:string;message:string;detail:string;at:number}[]>([]);
   const [tab, setTab] = useState<'preview'|'code'|'issues'>('preview');
   const [projectCreatorOpen, setProjectCreatorOpen] = useState(false);
+  const [saveProjectFiles, setSaveProjectFiles] = useState<((files: ProjectFile[]) => Promise<void>) | null>(null);
   const [status, setStatus] = useState('Import an HTML animation project to begin');
   const inputRef = useRef<HTMLInputElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -78,12 +79,15 @@ export default function CodeProject({ onClose }: Props = {}) {
     setFiles(old => old.map(file => file.name === active ? { ...file, text: value } : file));
   };
 
-  const reload = () => {
+  const reload = async () => {
     const updated = currentFiles.map(f => f.name === entry ? {...f, text: source} : f);
     const html = updated.find(f => f.name === entry);
     if (!html) return;
-    setFiles(updated); setPreview(makePreview(html, updated)); setDiagnostics([]);
-    setStatus('Preview refreshed from current source');
+    try {
+      if (saveProjectFiles) await saveProjectFiles(updated as ProjectFile[]);
+      setFiles(updated); setPreview(makePreview(html, updated)); setDiagnostics([]);
+      setStatus(saveProjectFiles ? 'Changes saved to repository project folder · preview refreshed' : 'Preview refreshed from current source');
+    } catch (error) { setStatus('Save failed: ' + (error instanceof Error ? error.message : 'Unable to write project files')); }
   };
 
   const onMessage = (event: MessageEvent) => {
@@ -109,7 +113,7 @@ export default function CodeProject({ onClose }: Props = {}) {
         <div className="code-project-actions">
           <button onClick={() => setProjectCreatorOpen(true)}><Sparkles size={14}/> New AI project</button>
           <button onClick={() => inputRef.current?.click()}><FolderOpen size={14}/> Import animation project</button>
-          <button onClick={reload} disabled={!entry}><RefreshCw size={14}/> Reload preview</button>
+          <button onClick={() => void reload()} disabled={!entry}><RefreshCw size={14}/> {saveProjectFiles ? 'Save & reload' : 'Reload preview'}</button>
           <button onClick={download} disabled={!entry}><Download size={14}/> Export entry HTML</button>
           {onClose && <button className="close-code-project" onClick={onClose} aria-label="Close"><X size={17}/></button>}
         </div>
@@ -121,13 +125,13 @@ export default function CodeProject({ onClose }: Props = {}) {
         <div className="code-project-content">
           <nav className="code-project-tabs"><button className={tab==='preview'?'active':''} onClick={()=>setTab('preview')}>LIVE PREVIEW</button><button className={tab==='code'?'active':''} onClick={()=>setTab('code')}>SOURCE EDITOR</button><button className={tab==='issues'?'active':''} onClick={()=>setTab('issues')}>DIAGNOSTICS {diagnostics.length>0 && <em>{diagnostics.length}</em>}</button></nav>
           {tab==='preview' && <div className="code-preview-wrap">{preview ? <iframe ref={frameRef} title="Isolated animation preview" sandbox="allow-scripts" srcDoc={preview} onLoad={() => setStatus('Preview frame loaded · waiting for animation')}/> : <div className="code-empty"><Code2 size={34}/><b>Your animation preview appears here</b><span>Import an HTML file and its companion assets to run the animation in an isolated frame.</span><button onClick={()=>inputRef.current?.click()}>Choose project files</button></div>}</div>}
-          {tab==='code' && <div className="code-editor-wrap"><div className="code-editor-toolbar"><span>{active || 'No source selected'}</span><button onClick={reload} disabled={!entry}>Apply changes & reload</button></div><textarea spellCheck={false} value={source} onChange={e=>changeSource(e.target.value)} placeholder="Choose a source file from Project Files..."/></div>}
+          {tab==='code' && <div className="code-editor-wrap"><div className="code-editor-toolbar"><span>{active || 'No source selected'}</span><button onClick={() => void reload()} disabled={!entry}>{saveProjectFiles ? 'Save changes & reload' : 'Apply changes & reload'}</button></div><textarea spellCheck={false} value={source} onChange={e=>changeSource(e.target.value)} placeholder="Choose a source file from Project Files..."/></div>}
           {tab==='issues' && <div className="diagnostics-wrap">{diagnostics.length ? [...diagnostics].reverse().map((d,i)=><article className="diagnostic-item" key={i}><div><AlertTriangle size={14}/><b>{d.kind.toUpperCase()}</b><time>{d.at.toFixed(2)}s</time></div><p>{d.message}</p>{d.detail && <pre>{d.detail}</pre>}</article>) : <div className="code-empty"><b>No preview errors captured</b><span>Runtime errors, rejected promises and console errors from the iframe will appear here.</span></div>}</div>}
         </div>
       </div>
       <footer className="code-project-foot"><span>Imported code runs in a sandboxed iframe, separate from the Studio interface.</span><span>{entry ? 'Entry: '+entry : 'No project loaded'}</span></footer>
     </section>
-    {projectCreatorOpen && <ProjectCreator onClose={() => setProjectCreatorOpen(false)} onCreated={(created: ProjectFile[], entryName: string, projectName: string) => { const loaded = created as SourceFile[]; setFiles(loaded); setEntry(entryName); setActive(entryName); setSource(loaded.find(f => f.name === entryName)?.text || ''); setPreview(makePreview(loaded.find(f => f.name === entryName)!, loaded)); setDiagnostics([]); setTab('preview'); setStatus('Created project · ' + projectName + ' · saved in selected repository/projects'); setProjectCreatorOpen(false); }}/>} 
+    {projectCreatorOpen && <ProjectCreator onClose={() => setProjectCreatorOpen(false)} onCreated={(created: ProjectFile[], entryName: string, projectName: string, saveFiles: (files: ProjectFile[]) => Promise<void>) => { setSaveProjectFiles(() => saveFiles); const loaded = created as SourceFile[]; setFiles(loaded); setEntry(entryName); setActive(entryName); setSource(loaded.find(f => f.name === entryName)?.text || ''); setPreview(makePreview(loaded.find(f => f.name === entryName)!, loaded)); setDiagnostics([]); setTab('preview'); setStatus('Created project · ' + projectName + ' · saved in selected repository/projects'); setProjectCreatorOpen(false); }}/>} 
     <MessageListener onMessage={onMessage}/>
   </div>;
 }
