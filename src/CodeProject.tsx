@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Code2, Download, FileCode2, FolderOpen, Play, RefreshCw, X } from 'lucide-react';
 
 type SourceFile = { name: string; text: string; type: string };
@@ -124,6 +124,6 @@ export default function CodeProject({ onClose }: Props) {
 }
 
 function MessageListener({ onMessage }: { onMessage: (event: MessageEvent) => void }) {
-  useMemo(() => { window.addEventListener('message', onMessage); return () => window.removeEventListener('message', onMessage); }, [onMessage]);
+  useEffect(() => { window.addEventListener('message', onMessage); return () => window.removeEventListener('message', onMessage); }, [onMessage]);
   return null;
 }
