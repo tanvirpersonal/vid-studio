@@ -3,6 +3,7 @@ import { AlertTriangle, Code2, Download, FileCode2, FolderOpen, RefreshCw, X, Sp
 import ProjectCreator, { type ProjectFile } from './ProjectCreator';
 
 type SourceFile = { name: string; text: string; type: string };
+type HostedProject = { id: string; name: string; path: string; manifest?: string; entry?: string; description?: string };
 type Props = { onClose?: () => void };
 
 const bridge = `<script>
@@ -56,11 +57,69 @@ export default function CodeProject({ onClose }: Props = {}) {
   const [diagnostics, setDiagnostics] = useState<{kind:string;message:string;detail:string;at:number}[]>([]);
   const [tab, setTab] = useState<'preview'|'code'|'issues'>('preview');
   const [projectCreatorOpen, setProjectCreatorOpen] = useState(false);
+  const [hostedProjects, setHostedProjects] = useState<HostedProject[]>([]);
+  const [hostedOpen, setHostedOpen] = useState(false);
+  const [hostedLoading, setHostedLoading] = useState(false);
   const [saveProjectFiles, setSaveProjectFiles] = useState<((files: ProjectFile[]) => Promise<void>) | null>(null);
   const [status, setStatus] = useState('Import an HTML animation project to begin');
   const inputRef = useRef<HTMLInputElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const currentFiles = useMemo(() => files.map(f => f.name === active ? {...f, text: source} : f), [files, active, source]);
+
+
+  const hostedUrl = (path: string) => new URL(path.replace(/^\\/+/, ''), document.baseURI).toString();
+
+  const browseHostedProjects = async () => {
+    setHostedLoading(true);
+    try {
+      const response = await fetch(hostedUrl('projects/index.json'), { cache: 'no-cache' });
+      if (!response.ok) throw new Error('Hosted project catalog not found (' + response.status + '). Deploy the latest repository version first.');
+      const data = await response.json();
+      const projects = Array.isArray(data.projects) ? data.projects : [];
+      setHostedProjects(projects);
+      setHostedOpen(true);
+      setStatus('Found ' + projects.length + ' hosted project(s)');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not load hosted projects');
+    } finally { setHostedLoading(false); }
+  };
+
+  const openHostedProject = async (project: HostedProject) => {
+    setHostedLoading(true);
+    setStatus('Loading hosted project · ' + project.name);
+    try {
+      const base = 'projects/' + project.path.replace(/^\\/+|\\/+$/g, '') + '/';
+      const manifestResponse = await fetch(hostedUrl(base + (project.manifest || 'project.json')), { cache: 'no-cache' });
+      if (!manifestResponse.ok) throw new Error('Could not fetch project.json (' + manifestResponse.status + ')');
+      const manifest = await manifestResponse.json();
+      const entryName = typeof manifest.entry === 'string' ? manifest.entry : project.entry;
+      if (!entryName) throw new Error('Hosted project manifest has no entry HTML path.');
+      const paths: string[] = Array.isArray(manifest.files) ? manifest.files.filter((p: unknown): p is string => typeof p === 'string') : [entryName];
+      if (!paths.includes(entryName)) paths.unshift(entryName);
+      const loaded = await Promise.all(paths.map(async (path): Promise<SourceFile> => {
+        const urlPath = base + path.split('/').map(encodeURIComponent).join('/');
+        const response = await fetch(hostedUrl(urlPath), { cache: 'no-cache' });
+        if (!response.ok) throw new Error('Could not load ' + path + ' (' + response.status + ')');
+        const blob = await response.blob();
+        const type = blob.type || (/\\.css$/i.test(path) ? 'text/css' : /\\.js$/i.test(path) ? 'text/javascript' : /\\.html?$/i.test(path) ? 'text/html' : 'text/plain');
+        if (/\\.(png|jpe?g|webp|gif|svg|mp3|wav|ogg|mp4|webm|woff2?|ttf|otf)$/i.test(path)) {
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob);
+          });
+          return { name: path, text: dataUrl, type };
+        }
+        return { name: path, text: await blob.text(), type };
+      }));
+      const html = loaded.find(file => file.name === entryName);
+      if (!html) throw new Error('Entry HTML was not included in the hosted project files.');
+      setFiles(loaded); setEntry(entryName); setActive(entryName); setSource(html.text);
+      setSaveProjectFiles(null); setPreview(makePreview(html, loaded)); setDiagnostics([]);
+      setTab('preview'); setHostedOpen(false);
+      setStatus('Loaded hosted project · ' + project.name + ' · source is read-only');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Hosted project load failed');
+    } finally { setHostedLoading(false); }
+  };
 
   const importFiles = async (list: FileList | null) => {
     if (!list?.length) return;
@@ -151,7 +210,7 @@ export default function CodeProject({ onClose }: Props = {}) {
         <div className="code-project-brand"><span><Code2 size={17}/></span><div><b>TANVIR MOTION STUDIO</b><small>CODE-BASED VIDEO EDITOR · HTML / CSS / JS</small></div></div>
         <div className="code-project-actions">
           <button onClick={() => setProjectCreatorOpen(true)}><Sparkles size={14}/> New AI project</button>
-          <button onClick={() => void openLocalProject()}><FolderOpen size={14}/> Open repo project</button>
+          <button onClick={() => void browseHostedProjects()} disabled={hostedLoading}><FolderOpen size={14}/> {hostedLoading ? "Loading…" : "Browse Hosted Projects"}</button><button onClick={() => void openLocalProject()}><FolderOpen size={14}/> Open local repo folder</button>
           <button onClick={() => inputRef.current?.click()}><FolderOpen size={14}/> Import animation project</button>
           <button onClick={() => void reload()} disabled={!entry}><RefreshCw size={14}/> {saveProjectFiles ? 'Save & reload' : 'Reload preview'}</button>
           <button onClick={download} disabled={!entry}><Download size={14}/> Export entry HTML</button>
@@ -159,6 +218,7 @@ export default function CodeProject({ onClose }: Props = {}) {
         </div>
         <input ref={inputRef} type="file" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.svg,.png,.jpg,.jpeg,.webp,.gif,.mp3,.wav,.ogg,.mp4,.webm,.woff,.woff2,.ttf,.otf" onChange={e => { void importFiles(e.target.files); e.currentTarget.value = ''; }}/>
       </header>
+      {hostedOpen && <div className="hosted-project-overlay"><section className="hosted-project-panel"><header><div><b>HOSTED VIDEO PROJECTS</b><small>LOAD PROJECTS DIRECTLY FROM THIS WEBSITE</small></div><button onClick={() => setHostedOpen(false)} aria-label="Close"><X size={17}/></button></header><div className="hosted-project-list">{hostedProjects.length ? hostedProjects.map(project => <button key={project.id} onClick={() => void openHostedProject(project)} disabled={hostedLoading}><span><b>{project.name}</b><small>{project.description || project.path}</small></span><em>LOAD PROJECT →</em></button>) : <p>No hosted projects are listed in projects/index.json.</p>}</div></section></div>}
       <div className="code-project-subbar"><span className="code-project-status"><i/> {status}</span><span>{files.length} source files · isolated preview</span></div>
       <div className="code-project-main">
         <aside className="code-file-list"><div className="code-section-label">PROJECT FILES</div>{files.map(file => <button key={file.name} className={active===file.name?'active':''} onClick={() => { setActive(file.name); setSource(file.text); setTab('code'); }}><FileCode2 size={14}/><span>{file.name.split('/').pop()}</span></button>)}{!files.length && <p>Select the HTML file plus any local CSS, JS and media files.</p>}</aside>
