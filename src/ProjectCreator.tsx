@@ -74,7 +74,7 @@ export default function ProjectCreator({ onClose, onCreated }: Props) {
         '',
         'Do not leave TODOs or bracketed placeholders in the final voice-over script. Create and verify the actual animation files.'
       ].join('\n');
-      const script = '# Voice-over Script — '+name.trim()+'\n\nStatus: AI MUST WRITE THE COMPLETE FINAL SCRIPT BEFORE CODING.\n\nConcept: '+idea.trim()+'\n\nLanguage: '+language+'\nTarget duration: '+duration+" seconds.\n\nWrite natural, speakable narration timed to the scenes. Include exact spoken words, timecodes, scene names, delivery notes, pauses and approximate total word count. Replace this instruction with the complete final script; do not leave placeholders.';
+      const script = '# Voice-over Script — '+name.trim()+'\n\nStatus: AI MUST WRITE THE COMPLETE FINAL SCRIPT BEFORE CODING.\n\nConcept: '+idea.trim()+'\n\nLanguage: '+language+'\nTarget duration: '+duration+' seconds.\n\nWrite natural, speakable narration timed to the scenes. Include exact spoken words, timecodes, scene names, delivery notes, pauses and approximate total word count. Replace this instruction with the complete final script; do not leave placeholders.';
       const html='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+name.replace(/[<>&"]/g,'')+'</title><link rel="stylesheet" href="./style.css"></head><body><main id="stage"></main><script src="./main.js"><\\/script></body></html>';
       const css='*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b14;color:#fff;font-family:system-ui,sans-serif}#stage{width:100%;height:100%;position:relative;overflow:hidden}';
       const js='// '+name+' — code-authored video entry point\nconst PROJECT='+JSON.stringify({title:name,duration,fps,width,height})+';\nconst stage=document.querySelector("#stage");\nfunction render(timeSeconds){stage.dataset.time=Number(timeSeconds).toFixed(3);}\nlet startedAt=0,pausedAt=0,playing=false,raf=0;\nfunction tick(now){if(!playing)return;const t=Math.min(PROJECT.duration,(now-startedAt)/1000);render(t);if(t>=PROJECT.duration){playing=false;return;}raf=requestAnimationFrame(tick);}\nfunction play(){if(playing)return;playing=true;startedAt=performance.now()-pausedAt*1000;raf=requestAnimationFrame(tick);}\nfunction pause(){if(!playing)return;playing=false;cancelAnimationFrame(raf);pausedAt=Math.min(PROJECT.duration,(performance.now()-startedAt)/1000);}\nfunction seek(t){pausedAt=Math.max(0,Math.min(PROJECT.duration,Number(t)||0));if(playing)startedAt=performance.now()-pausedAt*1000;render(pausedAt);}\nwindow.TanvirMotionProject={...PROJECT,scenes:[],play,pause,seek,currentTime:()=>playing?Math.min(PROJECT.duration,(performance.now()-startedAt)/1000):pausedAt};render(0);';
@@ -86,7 +86,7 @@ export default function ProjectCreator({ onClose, onCreated }: Props) {
         {name:'docs/SCENE_BREAKDOWN.md',text:'# Scene Breakdown\n\nAI: create exact scene timecodes, visuals, narration and sound cues before coding.\n',type:'text/markdown'},
         {name:'project.json',text:JSON.stringify(project,null,2),type:'application/json'},
         {name:'src/index.html',text:html,type:'text/html'},
-        {name:'src/style.css',text:css,type:'text/cssg},
+        {name:'src/style.css',text:css,type:'text/css'},
         {name:'src/main.js',text:js,type:'text/javascript'}
       ];
       for(const file of files){
