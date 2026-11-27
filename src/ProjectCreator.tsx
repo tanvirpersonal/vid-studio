@@ -3,7 +3,8 @@ import { FolderPlus, X, Sparkles, FileText } from 'lucide-react';
 
 export type ProjectFile = { name: string; text: string; type: string };
 type Props = { onClose: () => void; onCreated: (files: ProjectFile[], entry: string, projectName: string, saveFiles: (files: ProjectFile[]) => Promise<void>) => void };
-const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled-video';
+// Non-Latin names (e.g. Bengali) strip to nothing, so fall back to a unique timestamped slug instead of a shared one.
+const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'video-' + new Date().toISOString().slice(0, 19).replace(/[^0-9]/g, '');
 
 export default function ProjectCreator({ onClose, onCreated }: Props) {
   const [name,setName]=useState('');
@@ -28,7 +29,7 @@ export default function ProjectCreator({ onClose, onCreated }: Props) {
       try { await projects.getDirectoryHandle(slug); throw new Error('A project with this name already exists in the selected repository/projects folder. Choose another name or open the existing project.'); } catch (error) { if ((error as Error)?.name !== 'NotFoundError') throw error; }
       const folder=await projects.getDirectoryHandle(slug,{create:true});
       const [width,height]=resolution.split('x').map(Number);
-      const project={schemaVersion:1,name:name.trim(),slug,idea:idea.trim(),duration,fps,width,height,language,style,entry:'src/index.html',createdAt:new Date().toISOString(),scenes:[]};
+      const project={schemaVersion:1,name:name.trim(),slug,idea:idea.trim(),duration,fps,width,height,language,style,entry:'src/index.html',composition:{width,height,fps,durationSeconds:duration},files:['README.md','VIDEO_CODE_PROMPT.md','project.json','scripts/VOICEOVER_SCRIPT.md','docs/SCENE_BREAKDOWN.md','src/index.html','src/style.css','src/main.js'],createdAt:new Date().toISOString(),scenes:[]};
       const prompt = [
         '# AI VIDEO PRODUCTION AND CODE GENERATION PROMPT',
         '',
@@ -75,7 +76,7 @@ export default function ProjectCreator({ onClose, onCreated }: Props) {
         'Do not leave TODOs or bracketed placeholders in the final voice-over script. Create and verify the actual animation files.'
       ].join('\n');
       const script = '# Voice-over Script — '+name.trim()+'\n\nStatus: AI MUST WRITE THE COMPLETE FINAL SCRIPT BEFORE CODING.\n\nConcept: '+idea.trim()+'\n\nLanguage: '+language+'\nTarget duration: '+duration+' seconds.\n\nWrite natural, speakable narration timed to the scenes. Include exact spoken words, timecodes, scene names, delivery notes, pauses and approximate total word count. Replace this instruction with the complete final script; do not leave placeholders.';
-      const html='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+name.replace(/[<>&"]/g,'')+'</title><link rel="stylesheet" href="./style.css"></head><body><main id="stage"></main><script src="./main.js"><\\/script></body></html>';
+      const html='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+name.replace(/[<>&"]/g,'')+'</title><link rel="stylesheet" href="./style.css"></head><body><main id="stage"></main><script src="./main.js"></scr'+'ipt></body></html>';
       const css='*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b14;color:#fff;font-family:system-ui,sans-serif}#stage{width:100%;height:100%;position:relative;overflow:hidden}';
       const js='// '+name+' — code-authored video entry point\nconst PROJECT='+JSON.stringify({title:name,duration,fps,width,height})+';\nconst stage=document.querySelector("#stage");\nfunction render(timeSeconds){stage.dataset.time=Number(timeSeconds).toFixed(3);}\nlet startedAt=0,pausedAt=0,playing=false,raf=0;\nfunction tick(now){if(!playing)return;const t=Math.min(PROJECT.duration,(now-startedAt)/1000);render(t);if(t>=PROJECT.duration){playing=false;return;}raf=requestAnimationFrame(tick);}\nfunction play(){if(playing)return;playing=true;startedAt=performance.now()-pausedAt*1000;raf=requestAnimationFrame(tick);}\nfunction pause(){if(!playing)return;playing=false;cancelAnimationFrame(raf);pausedAt=Math.min(PROJECT.duration,(performance.now()-startedAt)/1000);}\nfunction seek(t){pausedAt=Math.max(0,Math.min(PROJECT.duration,Number(t)||0));if(playing)startedAt=performance.now()-pausedAt*1000;render(pausedAt);}\nwindow.TanvirMotionProject={...PROJECT,scenes:[],play,pause,seek,currentTime:()=>playing?Math.min(PROJECT.duration,(performance.now()-startedAt)/1000):pausedAt};render(0);';
       const readme='# '+name.trim()+'\n\n'+idea.trim()+'\n\n'+duration+' seconds · '+width+'x'+height+' · '+fps+' FPS\n\nRun VIDEO_CODE_PROMPT.md with your coding AI. The finished narration belongs in scripts/VOICEOVER_SCRIPT.md and source belongs in src/.';
@@ -97,6 +98,7 @@ export default function ProjectCreator({ onClose, onCreated }: Props) {
       }
       const saveFiles = async (updated: ProjectFile[]) => {
         for (const file of updated) {
+          if (file.text.startsWith('data:')) continue; // binary assets are loaded as data URLs; never overwrite them with text
           const parts=file.name.split('/'); let dir=folder;
           for (const part of parts.slice(0,-1)) dir=await dir.getDirectoryHandle(part,{create:true});
           const fh=await dir.getFileHandle(parts[parts.length-1],{create:true});
