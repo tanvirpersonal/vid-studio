@@ -98,6 +98,7 @@ export default function CodeProject({ onClose }: Props = {}) {
       if (!html) throw new Error('No HTML entry file found in the selected project folder.');
       const saveFiles = async (updated: ProjectFile[]) => {
         for (const file of updated) {
+          if (file.text.startsWith('data:')) continue;
           const parts = file.name.split('/'); let dir = folder;
           for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true });
           const handle = await dir.getFileHandle(parts[parts.length - 1], { create: true });
