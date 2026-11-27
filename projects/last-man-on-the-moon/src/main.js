@@ -24,11 +24,12 @@
     for (let i = 0; i < 34; i++) {
       const dot = document.createElement('i');
       dot.className = 'firefly';
-      dot.style.left = (30 + Math.random() * 45) + '%';
-      dot.style.top = (48 + Math.random() * 42) + '%';
-      dot.style.setProperty('--dur', (4 + Math.random() * 5) + 's');
-      dot.style.setProperty('--delay', (-Math.random() * 8) + 's');
-      dot.style.setProperty('--drift', ((Math.random() - .5) * 150) + 'px');
+      const seed = (i * 37 + 13) % 101;
+      dot.style.left = (30 + seed % 45) + '%';
+      dot.style.top = (48 + (seed * 7) % 42) + '%';
+      dot.style.setProperty('--dur', (4 + (seed % 5)) + 's');
+      dot.style.setProperty('--delay', (-(seed % 8)) + 's');
+      dot.style.setProperty('--drift', (((seed % 31) - 15) * 5) + 'px');
       fragment.appendChild(dot);
     }
     fireflies.appendChild(fragment);
