@@ -72,3 +72,9 @@
 .hosted-project-list>button em{flex:none;color:#c5aaff;font:9px 'DM Mono',monospace;font-style:normal}
 .hosted-project-list>p{padding:12px;color:#aaa;font-size:11px}
 @media(max-width:620px){.hosted-project-overlay{padding:8px}.hosted-project-list>button{align-items:flex-start;flex-direction:column;gap:9px}}
+
+
+.code-project-subbar-actions{display:flex;align-items:center;gap:14px}
+.code-project-subbar-actions button{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #7658b5;border-radius:5px;background:#34284d;color:#e4d8ff;font:10px 'DM Mono',monospace;cursor:pointer}
+.code-project-subbar-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){.code-project-subbar-actions>span{display:none}}
