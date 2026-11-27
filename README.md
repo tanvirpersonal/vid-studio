@@ -16,7 +16,7 @@ Read these before making substantial changes:
 - [Implementation roadmap and checklists](docs/ROADMAP.md)
 - [Architecture and data flow](docs/ARCHITECTURE.md)
 - [External HTML/CSS/JS import format](docs/PROJECT_IMPORT.md)
-- [Debug reports and Claude handoff](docs/DEBUGGING.md)
+- [Debug reports and Claude handoff](docs/DEBUGGING.md)\n- [Code Project Workspace: current workflow and limitations](docs/CODE_WORKSPACE.md)
 
 ### Claude Code commands
 
@@ -67,7 +67,7 @@ Not yet implemented:
 - Timestamped diagnostics UI and one-click Claude report handoff
 - Server-side FFmpeg rendering
 
-The current timeline drives layer visibility by clip start/duration and controls the composition clock. It is not yet a keyframe animation system.
+The current timeline drives layer visibility by clip start/duration and controls the composition clock. It is not yet a keyframe animation system.\n\n## Latest code-workspace increment\n\nAn initial **Import Code** workspace has now been added in `src/CodeProject.tsx`. It accepts a selected HTML entry file plus companion files, provides a sandboxed iframe preview, source tabs with apply/reload, and a diagnostics view for common runtime errors and console errors. It currently exports only the HTML entry file; ZIP import, complete asset packaging, persistent source storage, Canvas scene extraction, editable imported layers, and video rendering are still pending. The GitHub Actions build and Pages deployment for this increment are running; do not treat this as browser-verified until those checks finish and the import flow is tested. See [CODE_WORKSPACE.md](docs/CODE_WORKSPACE.md) for exact limitations.
 
 ## Run locally
 
