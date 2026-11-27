@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "id": "last-man-on-the-moon",
+      "name": "শেষ চাঁদের মানুষ — Last Man on the Moon",
+      "path": "last-man-on-the-moon",
+      "manifest": "project.json",
+      "entry": "src/index.html",
+      "description": "A 90-second Bengali cinematic short film."
+    }
+  ]
+}
