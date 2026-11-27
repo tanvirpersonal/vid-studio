@@ -94,7 +94,7 @@ export default function ProjectCreator({ onClose, onCreated }: Props) {
         const fh=await dir.getFileHandle(parts[parts.length-1],{create:true});
         const w=await fh.createWritable(); await w.write(file.text); await w.close();
       }
-      onCreated(files,'src/index.html',name.trim());
+      const saveFiles = async (updated: ProjectFile[]) => {\n        for (const file of updated) {\n          const parts=file.name.split('/'); let dir=folder;\n          for (const part of parts.slice(0,-1)) dir=await dir.getDirectoryHandle(part,{create:true});\n          const fh=await dir.getFileHandle(parts[parts.length-1],{create:true});\n          const w=await fh.createWritable(); await w.write(file.text); await w.close();\n        }\n      };\n      onCreated(files,'src/index.html',name.trim(),saveFiles);
     } catch(e) { if((e as Error)?.name!=='AbortError') setError(e instanceof Error?e.message:'Could not create project folder.'); }
     finally { setBusy(false); }
   };
