@@ -10,6 +10,20 @@ This is not a general-purpose MP4 editor, drawing app, or template designer. The
 
 The long-term goal is to add a code-aware timeline for scenes, text, narration, sound effects, and animation parameters. Canvas/WebGL projects can expose editable controls through a small Studio bridge; arbitrary drawing commands cannot automatically be separated into independent visual layers.
 
+
+## AI video project creation
+
+- Choose **New AI project** and enter a project name, video concept, duration, narration language, visual direction, FPS, and resolution.
+- Select your local cloned repository folder in the browser folder picker. The Studio creates `projects/<project-name>/`.
+- The project contains `VIDEO_CODE_PROMPT.md`, `scripts/VOICEOVER_SCRIPT.md`, `docs/SCENE_BREAKDOWN.md`, `project.json`, and starter HTML/CSS/JS files.
+- The coding prompt instructs Claude Code or another coding agent to write the complete timed voice-over script first, then build the actual animation and update the project files.
+- The new project opens immediately in the Studio editor. Use **Save & reload** to write source edits back to the selected local project folder.
+- Use **Open repo project** to select an existing project folder later and reopen its files in the editor.
+
+This first version creates the tailored production prompt and project scaffold. It does **not** yet call an AI provider directly to generate the final narration or animation inside Studio; the prompt is designed for a coding AI to complete those files. Direct in-app AI generation needs a secure backend/provider connection and is tracked in the roadmap.
+
+Local folder access requires a Chromium-based desktop browser (Chrome or Edge) and a user-selected folder. The browser never receives access to your repository until you choose it.
+
 ## Current implementation
 
 - Full-screen code-project workspace is the main application.
