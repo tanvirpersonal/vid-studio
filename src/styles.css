@@ -52,3 +52,23 @@
 .project-creator>footer .create-project-button{background:#7754c5;border-color:#8766d4;color:white;font-weight:600}
 .project-creator>footer button:disabled{opacity:.55;cursor:wait}
 @media(max-width:620px){.project-creator-overlay{padding:6px}.project-creator-grid{grid-template-columns:1fr}.project-creator-body{padding:13px}.project-creator>footer{padding:11px;flex-wrap:wrap}}
+
+
+/* Online repository-hosted project browser */
+.hosted-project-overlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:#05060bdc;backdrop-filter:blur(7px)}
+.hosted-project-panel{width:min(620px,94vw);max-height:82vh;overflow:auto;border:1px solid #454251;border-radius:12px;background:#191a22;color:#e8e7ef;box-shadow:0 24px 90px #000b}
+.hosted-project-panel>header{display:flex;align-items:center;justify-content:space-between;padding:17px 19px;border-bottom:1px solid #343440}
+.hosted-project-panel>header b,.hosted-project-panel>header small{display:block}
+.hosted-project-panel>header b{font-size:12px;letter-spacing:.8px}
+.hosted-project-panel>header small{margin-top:5px;color:#92909f;font:9px 'DM Mono',monospace}
+.hosted-project-panel>header button{border:0;background:transparent;color:#aaa;padding:6px}
+.hosted-project-list{display:grid;gap:8px;padding:13px}
+.hosted-project-list>button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:14px;border:1px solid #393946;border-radius:7px;background:#22232d;color:#eee;text-align:left;cursor:pointer}
+.hosted-project-list>button:hover{border-color:#9270df;background:#292535}
+.hosted-project-list>button span{min-width:0}
+.hosted-project-list>button b,.hosted-project-list>button small{display:block}
+.hosted-project-list>button b{font-size:12px}
+.hosted-project-list>button small{margin-top:5px;color:#9b99a8;font-size:10px}
+.hosted-project-list>button em{flex:none;color:#c5aaff;font:9px 'DM Mono',monospace;font-style:normal}
+.hosted-project-list>p{padding:12px;color:#aaa;font-size:11px}
+@media(max-width:620px){.hosted-project-overlay{padding:8px}.hosted-project-list>button{align-items:flex-start;flex-direction:column;gap:9px}}
