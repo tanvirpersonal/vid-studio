@@ -67,7 +67,7 @@ export default function CodeProject({ onClose }: Props = {}) {
   const currentFiles = useMemo(() => files.map(f => f.name === active ? {...f, text: source} : f), [files, active, source]);
 
 
-  const hostedUrl = (path: string) => new URL(path.replace(/^\\/+/, ''), document.baseURI).toString();
+  const hostedUrl = (path: string) => new URL(path.replace(/^\/+/, ''), document.baseURI).toString();
 
   const browseHostedProjects = async () => {
     setHostedLoading(true);
