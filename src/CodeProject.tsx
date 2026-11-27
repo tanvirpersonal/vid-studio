@@ -29,19 +29,66 @@ async function readFile(file: File): Promise<SourceFile> {
   return { name: file.webkitRelativePath || file.name, text: await file.text(), type: file.type || 'text/plain' };
 }
 
+const isExternal = (path: string) => /^(https?:|data:|blob:|#|javascript:|mailto:|\/\/)/i.test(path);
+const dirOf = (path: string) => path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
+
+// Resolve a relative reference against a base directory ("src/" + "../assets/a.png" -> "assets/a.png").
+function resolvePath(baseDir: string, ref: string) {
+  const clean = ref.split(/[?#]/)[0];
+  const parts = (clean.startsWith('/') ? clean : baseDir + clean).split('/');
+  const out: string[] = [];
+  for (const part of parts) {
+    if (!part || part === '.') continue;
+    if (part === '..') out.pop(); else out.push(part);
+  }
+  return out.join('/');
+}
+
 function makePreview(entry: SourceFile, files: SourceFile[]) {
   let html = entry.text;
-  const byName = new Map(files.map(f => [f.name.replace(/^.*\//, ''), f]));
-  const find = (path: string) => byName.get(path.split('/').pop() || path);
-  html = html.replace(/<link\b([^>]*?)href=(["'])([^"']+\.css(?:\?[^"']*)?)\2([^>]*)>/gi, (tag, _before, _quote, path) => {
-    const file = find(path); return file ? '<style>\n' + file.text + '\n</style>' : tag;
+  const byPath = new Map(files.map(f => [f.name, f]));
+  const byBase = new Map<string, SourceFile[]>();
+  for (const f of files) { const base = f.name.split('/').pop() || f.name; byBase.set(base, [...(byBase.get(base) || []), f]); }
+  // Exact relative path first; fall back to basename only when it is unambiguous (loose-file imports have no folders).
+  const find = (baseDir: string, ref: string) => {
+    if (isExternal(ref)) return undefined;
+    let decoded = ref; try { decoded = decodeURI(ref); } catch { /* keep raw */ }
+    const exact = byPath.get(resolvePath(baseDir, decoded));
+    if (exact) return exact;
+    const same = byBase.get(decoded.split(/[?#]/)[0].split('/').pop() || '');
+    return same && same.length === 1 ? same[0] : undefined;
+  };
+  const entryDir = dirOf(entry.name);
+  // Inline CSS url(...) assets relative to the stylesheet's own folder.
+  const inlineCssUrls = (css: string, baseDir: string) => css.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (match, quote, ref) => {
+    const file = find(baseDir, ref.trim()); return file && file.text.startsWith('data:') ? 'url(' + quote + file.text + quote + ')' : match;
   });
-  html = html.replace(/<script\b([^>]*?)src=(["'])([^"']+\.js(?:\?[^"']*)?)\2([^>]*)><\/script>/gi, (tag, _before, _quote, path) => {
-    const file = find(path); return file ? '<script>\n' + file.text + '\n</scr' + 'ipt>' : tag;
+  // A literal "</script" inside inlined JS would end the tag early.
+  const safeScript = (js: string) => js.replace(/<\/script/gi, '<\\/script');
+  html = html.replace(/<link\b[^>]*>/gi, tag => {
+    if (!/\brel=(["']?)stylesheet\1/i.test(tag)) return tag;
+    const href = /\bhref=(["'])([^"']+)\1/i.exec(tag)?.[2];
+    const file = href ? find(entryDir, href) : undefined;
+    return file && !file.text.startsWith('data:') ? '<style data-tms-src="' + file.name + '">\n' + inlineCssUrls(file.text, dirOf(file.name)).replace(/<\/style/gi, '<\\/style') + '\n</style>' : tag;
   });
-  html = html.replace(/\b(src|href)=(["'])([^"']+)\2/gi, (attr, key, quote, path) => {
-    if (/^(https?:|data:|blob:|#|javascript:)/i.test(path)) return attr;
-    const file = find(path); return file && file.text.startsWith('data:') ? key + '=' + quote + file.text + quote : attr;
+  html = html.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi, (_tag, attrs, css) => '<style' + attrs + '>' + inlineCssUrls(css, entryDir) + '</style>');
+  const deferredScripts: string[] = [];
+  html = html.replace(/<script\b([^>]*?)\ssrc=(["'])([^"']+)\2([^>]*)>\s*<\/script>/gi, (tag, before, _quote, path, after) => {
+    const file = find(entryDir, path);
+    if (!file || file.text.startsWith('data:')) return tag;
+    // Keep type="module" etc. Inline scripts ignore defer, so deferred scripts move to the end of <body> (same order).
+    const raw = ' ' + before + ' ' + after;
+    const attrs = raw.replace(/\s(defer|async)(=(["'])[^"']*\3)?/gi, '').trim();
+    const inline = '<script' + (attrs ? ' ' + attrs : '') + ' data-tms-src="' + file.name + '">\n' + safeScript(file.text) + '\n</scr' + 'ipt>';
+    if (/\sdefer\b/i.test(raw) && !/type=(["'])module\1/i.test(attrs)) { deferredScripts.push(inline); return ''; }
+    return inline;
+  });
+  if (deferredScripts.length) {
+    const tail = deferredScripts.join('\n');
+    html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => tail + '\n</body>') : html + tail;
+  }
+  html = html.replace(/\b(src|href|poster)=(["'])([^"']+)\2/gi, (attr, key, quote, path) => {
+    const file = find(entryDir, path); return file && file.text.startsWith('data:') ? key + '=' + quote + file.text + quote : attr;
   });
   if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, match => match + bridge);
   else html = bridge + html;
@@ -64,6 +111,9 @@ export default function CodeProject({ onClose }: Props = {}) {
   const [status, setStatus] = useState('Import an HTML animation project to begin');
   const inputRef = useRef<HTMLInputElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const [previewRun, setPreviewRun] = useState(0);
+  // Bump a run counter so the iframe remounts even when the generated HTML is identical.
+  const showPreview = (html: string) => { setPreview(html); setPreviewRun(n => n + 1); };
   const currentFiles = useMemo(() => files.map(f => f.name === active ? {...f, text: source} : f), [files, active, source]);
 
 
@@ -113,7 +163,7 @@ export default function CodeProject({ onClose }: Props = {}) {
       const html = loaded.find(file => file.name === entryName);
       if (!html) throw new Error('Entry HTML was not included in the hosted project files.');
       setFiles(loaded); setEntry(entryName); setActive(entryName); setSource(html.text);
-      setSaveProjectFiles(null); setPreview(makePreview(html, loaded)); setDiagnostics([]);
+      setSaveProjectFiles(null); showPreview(makePreview(html, loaded)); setDiagnostics([]);
       setTab('preview'); setHostedOpen(false);
       setStatus('Loaded hosted project · ' + project.name + ' · source is read-only');
     } catch (error) {
@@ -128,7 +178,7 @@ export default function CodeProject({ onClose }: Props = {}) {
       const html = loaded.find(f => /\.html?$/i.test(f.name));
       if (!html) throw new Error('No HTML entry file found. Select your .html file and its companion assets together.');
       setSaveProjectFiles(null); setFiles(loaded); setEntry(html.name); setActive(html.name); setSource(html.text); setDiagnostics([]);
-      setPreview(makePreview(html, loaded)); setTab('preview');
+      showPreview(makePreview(html, loaded)); setTab('preview');
       setStatus('Imported ' + loaded.length + ' files · ' + html.name);
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Import failed'); }
   };
@@ -141,7 +191,11 @@ export default function CodeProject({ onClose }: Props = {}) {
       const loaded: SourceFile[] = [];
       const walk = async (dir: any, prefix = '') => {
         for await (const handle of dir.values()) {
-          if (handle.kind === 'directory') await walk(handle, prefix + handle.name + '/');
+          if (handle.kind === 'directory') {
+            // Skip VCS/dependency/build folders so picking a large folder does not hang the browser.
+            if (/^(\.git|node_modules|dist|\.cache)$/.test(handle.name)) continue;
+            await walk(handle, prefix + handle.name + '/');
+          }
           else {
             const file = await handle.getFile();
             const item = await readFile(file);
@@ -151,7 +205,8 @@ export default function CodeProject({ onClose }: Props = {}) {
       };
       await walk(folder);
       const manifest = loaded.find(file => file.name === 'project.json');
-      const meta = manifest ? JSON.parse(manifest.text) : null;
+      let meta: { entry?: unknown } | null = null;
+      if (manifest) { try { meta = JSON.parse(manifest.text); } catch { throw new Error('project.json is not valid JSON — fix it or remove it.'); } }
       const requestedEntry = typeof meta?.entry === 'string' ? meta.entry : '';
       const html = loaded.find(file => file.name === requestedEntry) || loaded.find(file => /\.html?$/i.test(file.name));
       if (!html) throw new Error('No HTML entry file found in the selected project folder.');
@@ -165,7 +220,7 @@ export default function CodeProject({ onClose }: Props = {}) {
         }
       };
       setFiles(loaded); setEntry(html.name); setActive(html.name); setSource(html.text);
-      setSaveProjectFiles(() => saveFiles); setPreview(makePreview(html, loaded));
+      setSaveProjectFiles(() => saveFiles); showPreview(makePreview(html, loaded));
       setDiagnostics([]); setTab('preview'); setStatus('Opened local project folder · ' + folder.name);
     } catch (error) {
       if ((error as Error)?.name !== 'AbortError') setStatus(error instanceof Error ? error.message : 'Could not open local project');
@@ -183,7 +238,7 @@ export default function CodeProject({ onClose }: Props = {}) {
     if (!html) return;
     try {
       if (saveProjectFiles) await saveProjectFiles(updated as ProjectFile[]);
-      setFiles(updated); setPreview(makePreview(html, updated)); setDiagnostics([]);
+      setFiles(updated); showPreview(makePreview(html, updated)); setDiagnostics([]);
       setStatus(saveProjectFiles ? 'Changes saved to repository project folder · preview refreshed' : 'Preview refreshed from current source');
     } catch (error) { setStatus('Save failed: ' + (error instanceof Error ? error.message : 'Unable to write project files')); }
   };
@@ -221,17 +276,17 @@ export default function CodeProject({ onClose }: Props = {}) {
       {hostedOpen && <div className="hosted-project-overlay"><section className="hosted-project-panel"><header><div><b>HOSTED VIDEO PROJECTS</b><small>LOAD PROJECTS DIRECTLY FROM THIS WEBSITE</small></div><button onClick={() => setHostedOpen(false)} aria-label="Close"><X size={17}/></button></header><div className="hosted-project-list">{hostedProjects.length ? hostedProjects.map(project => <button key={project.id} onClick={() => void openHostedProject(project)} disabled={hostedLoading}><span><b>{project.name}</b><small>{project.description || project.path}</small></span><em>LOAD PROJECT →</em></button>) : <p>No hosted projects are listed in projects/index.json.</p>}</div></section></div>}
       <div className="code-project-subbar"><span className="code-project-status"><i/> {status}</span><span className="code-project-subbar-actions"><button onClick={() => void browseHostedProjects()} disabled={hostedLoading}><FolderOpen size={13}/> {hostedLoading ? "Loading hosted projects…" : "Browse Hosted Projects"}</button><span>{files.length} source files · isolated preview</span></span></div>
       <div className="code-project-main">
-        <aside className="code-file-list"><div className="code-section-label">PROJECT FILES</div>{files.map(file => <button key={file.name} className={active===file.name?'active':''} onClick={() => { setActive(file.name); setSource(file.text); setTab('code'); }}><FileCode2 size={14}/><span>{file.name.split('/').pop()}</span></button>)}{!files.length && <p>Select the HTML file plus any local CSS, JS and media files.</p>}</aside>
+        <aside className="code-file-list"><div className="code-section-label">PROJECT FILES</div>{files.map(file => <button key={file.name} className={active===file.name?'active':''} onClick={() => { setActive(file.name); setSource(file.text); setTab('code'); }}><FileCode2 size={14}/><span title={file.name}>{file.name}</span></button>)}{!files.length && <p>Select the HTML file plus any local CSS, JS and media files.</p>}</aside>
         <div className="code-project-content">
           <nav className="code-project-tabs"><button className={tab==='preview'?'active':''} onClick={()=>setTab('preview')}>LIVE PREVIEW</button><button className={tab==='code'?'active':''} onClick={()=>setTab('code')}>SOURCE EDITOR</button><button className={tab==='issues'?'active':''} onClick={()=>setTab('issues')}>DIAGNOSTICS {diagnostics.length>0 && <em>{diagnostics.length}</em>}</button></nav>
-          {tab==='preview' && <div className="code-preview-wrap">{preview ? <iframe ref={frameRef} title="Isolated animation preview" sandbox="allow-scripts" srcDoc={preview} onLoad={() => setStatus('Preview frame loaded · waiting for animation')}/> : <div className="code-empty"><Code2 size={34}/><b>Your animation preview appears here</b><span>Import an HTML file and its companion assets to run the animation in an isolated frame.</span><button onClick={()=>inputRef.current?.click()}>Choose project files</button></div>}</div>}
+          {tab==='preview' && <div className="code-preview-wrap">{preview ? <iframe key={previewRun} ref={frameRef} title="Isolated animation preview" sandbox="allow-scripts" srcDoc={preview} onLoad={() => setStatus(old => old.startsWith('Preview running') ? old : 'Preview frame loaded · waiting for animation')}/> : <div className="code-empty"><Code2 size={34}/><b>Your animation preview appears here</b><span>Import an HTML file and its companion assets to run the animation in an isolated frame.</span><button onClick={()=>inputRef.current?.click()}>Choose project files</button></div>}</div>}
           {tab==='code' && <div className="code-editor-wrap"><div className="code-editor-toolbar"><span>{active || 'No source selected'}</span><button onClick={() => void reload()} disabled={!entry}>{saveProjectFiles ? 'Save changes & reload' : 'Apply changes & reload'}</button></div><textarea spellCheck={false} value={source} onChange={e=>changeSource(e.target.value)} placeholder="Choose a source file from Project Files..."/></div>}
           {tab==='issues' && <div className="diagnostics-wrap">{diagnostics.length ? [...diagnostics].reverse().map((d,i)=><article className="diagnostic-item" key={i}><div><AlertTriangle size={14}/><b>{d.kind.toUpperCase()}</b><time>{d.at.toFixed(2)}s</time></div><p>{d.message}</p>{d.detail && <pre>{d.detail}</pre>}</article>) : <div className="code-empty"><b>No preview errors captured</b><span>Runtime errors, rejected promises and console errors from the iframe will appear here.</span></div>}</div>}
         </div>
       </div>
       <footer className="code-project-foot"><span>Imported code runs in a sandboxed iframe, separate from the Studio interface.</span><span>{entry ? 'Entry: '+entry : 'No project loaded'}</span></footer>
     </section>
-    {projectCreatorOpen && <ProjectCreator onClose={() => setProjectCreatorOpen(false)} onCreated={(created: ProjectFile[], entryName: string, projectName: string, saveFiles: (files: ProjectFile[]) => Promise<void>) => { setSaveProjectFiles(() => saveFiles); const loaded = created as SourceFile[]; setFiles(loaded); setEntry(entryName); setActive(entryName); setSource(loaded.find(f => f.name === entryName)?.text || ''); setPreview(makePreview(loaded.find(f => f.name === entryName)!, loaded)); setDiagnostics([]); setTab('preview'); setStatus('Created project · ' + projectName + ' · saved in selected repository/projects'); setProjectCreatorOpen(false); }}/>} 
+    {projectCreatorOpen && <ProjectCreator onClose={() => setProjectCreatorOpen(false)} onCreated={(created: ProjectFile[], entryName: string, projectName: string, saveFiles: (files: ProjectFile[]) => Promise<void>) => { setSaveProjectFiles(() => saveFiles); const loaded = created as SourceFile[]; setFiles(loaded); setEntry(entryName); setActive(entryName); setSource(loaded.find(f => f.name === entryName)?.text || ''); showPreview(makePreview(loaded.find(f => f.name === entryName)!, loaded)); setDiagnostics([]); setTab('preview'); setStatus('Created project · ' + projectName + ' · saved in selected repository/projects'); setProjectCreatorOpen(false); }}/>} 
     <MessageListener onMessage={onMessage}/>
   </div>;
 }
