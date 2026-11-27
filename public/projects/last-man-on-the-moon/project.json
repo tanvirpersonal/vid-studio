@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "শেষ চাঁদের মানুষ — Last Man on the Moon",
+  "entry": "src/index.html",
+  "composition": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "durationSeconds": 90
+  },
+  "files": [
+    "README.md",
+    "VIDEO_CODE_PROMPT.md",
+    "project.json",
+    "scripts/VOICEOVER_SCRIPT.md",
+    "docs/SCENE_BREAKDOWN.md",
+    "src/index.html",
+    "src/style.css",
+    "src/main.js",
+    "assets/README.md"
+  ]
+}
