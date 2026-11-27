@@ -15,10 +15,10 @@ The long-term goal is to add a code-aware timeline for scenes, text, narration, 
 
 - Choose **New AI project** and enter a project name, video concept, duration, narration language, visual direction, FPS, and resolution.
 - Select your local cloned repository folder in the browser folder picker. The Studio creates `projects/<project-name>/`.
-- The project contains `VIDEO_CODE_PROMPT.md`, `scripts/VOICEOVER_SCRIPT.md`, `docs/SCENE_BREAKDOWN.md`, `project.json`, and starter HTML/CSS/JS files.
+- The repository has a tracked `projects/` folder. Each new video is stored in `projects/<project-name>/` with `VIDEO_CODE_PROMPT.md`, `scripts/VOICEOVER_SCRIPT.md`, `docs/SCENE_BREAKDOWN.md`, `project.json`, HTML/CSS/JS source, and its own assets.
 - The coding prompt instructs Claude Code or another coding agent to write the complete timed voice-over script first, then build the actual animation and update the project files.
 - The new project opens immediately in the Studio editor. Use **Save & reload** to write source edits back to the selected local project folder.
-- Use **Open repo project** to select an existing project folder later and reopen its files in the editor.
+- Use **Open repo project** to select an existing `projects/<project-name>/` folder later and reopen its HTML animation and source files in the editor. Keep that video's media in its own `assets/` folder.
 
 This first version creates the tailored production prompt and project scaffold. It does **not** yet call an AI provider directly to generate the final narration or animation inside Studio; the prompt is designed for a coding AI to complete those files. Direct in-app AI generation needs a secure backend/provider connection and is tracked in the roadmap.
 
@@ -38,7 +38,7 @@ Local folder access requires a Chromium-based desktop browser (Chrome or Edge) a
 
 - No ZIP or folder import yet; choose the HTML file and companion files together.
 - Relative paths are resolved only in simple cases. CSS url(...), JavaScript module imports, complex build-tool projects, and nested path collisions are not fully supported.
-- Imported files live in memory for the current session; persistent project storage is not implemented yet.
+- Files imported as a loose selection are session-only. Projects created/opened from a selected local repository folder can be saved back into that folder.
 - Export downloads only the HTML entry file, not a complete packaged project.
 - The Studio does not yet extract scenes, timeline markers, narration, or sound effects automatically.
 - Canvas and WebGL graphics remain preview-only unless the animation exposes structured scene/control metadata.
