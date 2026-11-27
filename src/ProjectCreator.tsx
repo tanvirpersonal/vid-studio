@@ -56,7 +56,7 @@ export default function ProjectCreator({ onClose, onCreated }: Props) {
         '10. Test the animation, resolve runtime errors and document how to preview it.',
         '',
         '## Quality requirements',
-        '- Render at exactly '+width+'x'+height and '+fps+' FPS.',
+        '- Render at exactly '+width+'x'+height+' and '+fps+' FPS.',
         '- Use original procedural visuals or real local assets; no generic placeholder boxes or emoji artwork.',
         '- Use coherent composition, typography, lighting, transitions and sound design.',
         '- Keep code modular and comment scene boundaries and key parameters.',
