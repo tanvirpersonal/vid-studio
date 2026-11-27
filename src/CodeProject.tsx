@@ -37,7 +37,7 @@ function makePreview(entry: SourceFile, files: SourceFile[]) {
     const file = find(path); return file ? '<style>\n' + file.text + '\n</style>' : tag;
   });
   html = html.replace(/<script\b([^>]*?)src=(["'])([^"']+\.js(?:\?[^"']*)?)\2([^>]*)><\/script>/gi, (tag, _before, _quote, path) => {
-    const file = find(path); return file ? '<script>\n' + file.text + '\n<\/script>' : tag;
+    const file = find(path); return file ? '<script>\n' + file.text + '\n</scr' + 'ipt>' : tag;
   });
   html = html.replace(/\b(src|href)=(["'])([^"']+)\2/gi, (attr, key, quote, path) => {
     if (/^(https?:|data:|blob:|#|javascript:)/i.test(path)) return attr;
