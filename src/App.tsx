@@ -1,7 +1,8 @@
 import type { PointerEvent } from 'react';
+import CodeProject from './CodeProject';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDownToLine, Circle, Copy, Eye, EyeOff,
+  ArrowDownToLine, Circle, Code2, Copy, Eye, EyeOff,
   Film, FolderOpen, Grid3X3, Layers, Minus, MousePointer2, Pause, Play,
   Plus, Save, Settings2, Square, Type, ZoomIn, ZoomOut,
   Trash2, ChevronDown, Maximize2
@@ -45,6 +46,7 @@ export default function App() {
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false), [grid,setGrid]=useState(false);
   const [zoom,setZoom]=useState(62), [panel,setPanel]=useState<'assets'|'layers'>('layers');
   const [status,setStatus]=useState('All changes saved locally');
+  const [codeProjectOpen,setCodeProjectOpen]=useState(false);
   const canvasRef=useRef<HTMLCanvasElement>(null), fileRef=useRef<HTMLInputElement>(null), dragRef=useRef<{id:string; x:number;y:number;lx:number;ly:number}|null>(null);
   const selectedLayer=project.layers.find(l=>l.id===selected)||null;
   const updateLayer=useCallback((id:string,patch:Partial<Layer>)=>setProject(p=>({...p,layers:p.layers.map(l=>l.id===id?{...l,...patch}:l)})),[]);
@@ -66,6 +68,7 @@ export default function App() {
       <div className="brand"><div className="brand-mark"><Film size={18}/></div><div><strong>TANVIR <span>MOTION</span></strong><small>STUDIO / 2D EDITOR</small></div></div>
       <div className="project-name"><input value={project.name} onChange={e=>setProject(p=>({...p,name:e.target.value}))} aria-label="Project name"/><span className="saved-dot"/></div>
       <div className="toolbar-actions">
+        <button className="tool-button" onClick={()=>setCodeProjectOpen(true)}><Code2 size={15}/> Import Code</button>
         <button className="tool-button" onClick={save}><Save size={15}/> Save</button>
         <button className="tool-button" onClick={()=>fileRef.current?.click()}><FolderOpen size={15}/> Open</button>
         <button className="tool-button" onClick={exportProject}><ArrowDownToLine size={15}/> Export project</button>
@@ -89,6 +92,7 @@ export default function App() {
     <section className="timeline-panel"><div className="timeline-top"><div className="timeline-title"><span><Film size={15}/> TIMELINE</span><small>SCENE 01</small></div><div className="transport"><button onClick={()=>{setPlaying(false);setTime(0);}} title="Go to start">|◀</button><button className="play-control" onClick={()=>setPlaying(v=>!v)}>{playing?<Pause size={15}/>:<Play size={15}/>}</button><button onClick={()=>{setPlaying(false);setTime(duration);}} title="Go to end">▶|</button><span className="time-readout">{time.toFixed(2)}s</span></div><div className="timeline-actions"><button onClick={()=>setProject(p=>({...p,duration:Math.max(1,p.duration-1)}))}><Minus size={14}/></button><button onClick={()=>setProject(p=>({...p,duration:p.duration+1}))}><Plus size={14}/></button><button onClick={()=>addLayer('text')}><Type size={14}/> Add text</button></div></div>
       <div className="timeline-body"><div className="track-labels"><div className="ruler-spacer">TRACKS</div>{layersByTop.map(l=><div key={l.id} className={'track-label '+(selected===l.id?'chosen':'')} onClick={()=>setSelected(l.id)}><span className="track-color" style={{background:l.fill}}/><span>{l.name}</span><small>{l.locked?'LOCK':'2D'}</small></div>)}</div><div className="tracks-scroll"><div className="ruler" style={{width:`${Math.max(100,duration*80)}px`}}>{Array.from({length:Math.ceil(duration)+1},(_,i)=><div key={i} className="ruler-mark" style={{left:`${i*80}px`}}><span>{i}s</span></div>)}</div><div className="tracks-area" style={{width:`${Math.max(100,duration*80)}px`}} onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();setTime(Math.max(0,Math.min(duration,(e.clientX-r.left+e.currentTarget.scrollLeft)/80)));}}>{layersByTop.map(l=><div key={l.id} className="track-lane"><div className={'clip '+(selected===l.id?'active':'')} style={{left:`${l.start*80}px`,width:`${Math.max(18,l.duration*80)}px`,opacity:l.visible?1:.35}} onPointerDown={e=>{e.stopPropagation();setSelected(l.id);}}><span>{l.name}</span><i/></div></div>)}<div className="playhead" style={{left:`${time*80}px`}}><div/></div></div></div></div><div className="timeline-bottom"><span>{status}</span><span>{project.layers.length} layers · {duration}s duration</span></div>
     </section>
+    {codeProjectOpen && <CodeProject onClose={()=>setCodeProjectOpen(false)}/>}
     <footer className="statusbar"><span><span className="online-dot"/> READY</span><span>Tanvir Motion Studio <b>0.1.0</b></span><span>LOCAL WORKSPACE · AUTOSAVE ON</span></footer>
   </div>;
 }
