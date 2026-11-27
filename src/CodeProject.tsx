@@ -210,7 +210,7 @@ export default function CodeProject({ onClose }: Props = {}) {
         <div className="code-project-brand"><span><Code2 size={17}/></span><div><b>TANVIR MOTION STUDIO</b><small>CODE-BASED VIDEO EDITOR · HTML / CSS / JS</small></div></div>
         <div className="code-project-actions">
           <button onClick={() => setProjectCreatorOpen(true)}><Sparkles size={14}/> New AI project</button>
-          <button onClick={() => void browseHostedProjects()} disabled={hostedLoading}><FolderOpen size={14}/> {hostedLoading ? "Loading…" : "Browse Hosted Projects"}</button><button onClick={() => void openLocalProject()}><FolderOpen size={14}/> Open local repo folder</button>
+          <button onClick={() => void openLocalProject()}><FolderOpen size={14}/> Open local repo folder</button>
           <button onClick={() => inputRef.current?.click()}><FolderOpen size={14}/> Import animation project</button>
           <button onClick={() => void reload()} disabled={!entry}><RefreshCw size={14}/> {saveProjectFiles ? 'Save & reload' : 'Reload preview'}</button>
           <button onClick={download} disabled={!entry}><Download size={14}/> Export entry HTML</button>
@@ -219,7 +219,7 @@ export default function CodeProject({ onClose }: Props = {}) {
         <input ref={inputRef} type="file" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.svg,.png,.jpg,.jpeg,.webp,.gif,.mp3,.wav,.ogg,.mp4,.webm,.woff,.woff2,.ttf,.otf" onChange={e => { void importFiles(e.target.files); e.currentTarget.value = ''; }}/>
       </header>
       {hostedOpen && <div className="hosted-project-overlay"><section className="hosted-project-panel"><header><div><b>HOSTED VIDEO PROJECTS</b><small>LOAD PROJECTS DIRECTLY FROM THIS WEBSITE</small></div><button onClick={() => setHostedOpen(false)} aria-label="Close"><X size={17}/></button></header><div className="hosted-project-list">{hostedProjects.length ? hostedProjects.map(project => <button key={project.id} onClick={() => void openHostedProject(project)} disabled={hostedLoading}><span><b>{project.name}</b><small>{project.description || project.path}</small></span><em>LOAD PROJECT →</em></button>) : <p>No hosted projects are listed in projects/index.json.</p>}</div></section></div>}
-      <div className="code-project-subbar"><span className="code-project-status"><i/> {status}</span><span>{files.length} source files · isolated preview</span></div>
+      <div className="code-project-subbar"><span className="code-project-status"><i/> {status}</span><span className="code-project-subbar-actions"><button onClick={() => void browseHostedProjects()} disabled={hostedLoading}><FolderOpen size={13}/> {hostedLoading ? "Loading hosted projects…" : "Browse Hosted Projects"}</button><span>{files.length} source files · isolated preview</span></span></div>
       <div className="code-project-main">
         <aside className="code-file-list"><div className="code-section-label">PROJECT FILES</div>{files.map(file => <button key={file.name} className={active===file.name?'active':''} onClick={() => { setActive(file.name); setSource(file.text); setTab('code'); }}><FileCode2 size={14}/><span>{file.name.split('/').pop()}</span></button>)}{!files.length && <p>Select the HTML file plus any local CSS, JS and media files.</p>}</aside>
         <div className="code-project-content">
