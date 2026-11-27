@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FolderPlus, X, Sparkles, FileText } from 'lucide-react';
 
 export type ProjectFile = { name: string; text: string; type: string };
-type Props = { onClose: () => void; onCreated: (files: ProjectFile[], entry: string, projectName: string) => void };
+type Props = { onClose: () => void; onCreated: (files: ProjectFile[], entry: string, projectName: string, saveFiles: (files: ProjectFile[]) => Promise<void>) => void };
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled-video';
 
 export default function ProjectCreator({ onClose, onCreated }: Props) {
@@ -94,7 +94,14 @@ export default function ProjectCreator({ onClose, onCreated }: Props) {
         const fh=await dir.getFileHandle(parts[parts.length-1],{create:true});
         const w=await fh.createWritable(); await w.write(file.text); await w.close();
       }
-      const saveFiles = async (updated: ProjectFile[]) => {\n        for (const file of updated) {\n          const parts=file.name.split('/'); let dir=folder;\n          for (const part of parts.slice(0,-1)) dir=await dir.getDirectoryHandle(part,{create:true});\n          const fh=await dir.getFileHandle(parts[parts.length-1],{create:true});\n          const w=await fh.createWritable(); await w.write(file.text); await w.close();\n        }\n      };\n      onCreated(files,'src/index.html',name.trim(),saveFiles);
+      const saveFiles = async (updated: ProjectFile[]) => {
+        for (const file of updated) {
+          const parts=file.name.split('/'); let dir=folder;
+          for (const part of parts.slice(0,-1)) dir=await dir.getDirectoryHandle(part,{create:true});
+          const fh=await dir.getFileHandle(parts[parts.length-1],{create:true});
+          const w=await fh.createWritable(); await w.write(file.text); await w.close();
+        }
+      };\n      onCreated(files,'src/index.html',name.trim(),saveFiles);
     } catch(e) { if((e as Error)?.name!=='AbortError') setError(e instanceof Error?e.message:'Could not create project folder.'); }
     finally { setBusy(false); }
   };
