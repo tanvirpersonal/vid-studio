@@ -31,7 +31,7 @@ function makePreview(entry: SourceFile, files: SourceFile[]) {
   let html = entry.text;
   const byName = new Map(files.map(f => [f.name.replace(/^.*\//, ''), f]));
   const find = (path: string) => byName.get(path.split('/').pop() || path);
-  html = html.replace(/<link\b([^>]*?)href=(["'])([^"']+\.css(?:\?[^"']*)?)\2([^>]*)>/gi, (tag, before, quote, path) => {
+  html = html.replace(/<link\b([^>]*?)href=(["'])([^"']+\.css(?:\?[^"']*)?)\2([^>]*)>/gi, (tag, _before, _quote, path) => {
     const file = find(path); return file ? '<style>\n' + file.text + '\n</style>' : tag;
   });
   html = html.replace(/<script\b([^>]*?)src=(["'])([^"']+\.js(?:\?[^"']*)?)\2([^>]*)><\/script>/gi, (tag, before, quote, path) => {
