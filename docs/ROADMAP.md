@@ -4,94 +4,85 @@ This is the canonical implementation checklist. Keep it synchronized with the ac
 
 ## Product goal
 
-A browser-hosted editor specifically for the user's separately authored HTML/CSS/JavaScript animations and videos. Do not add unrelated generic video-editor or drawing-app workflows.
+A lightweight browser editor specifically for videos and animations authored with HTML, CSS, and JavaScript. The code project is the source of truth. Do not turn this into a generic drawing app or conventional MP4-only editor.
 
 **Import code project → isolated live preview → source editing → code-aware scene timeline → diagnostics → video export.**
 
-The editor application and each imported animation project are separate. Importing a video-code project must never replace the editor itself.
-
-## Phase 0 — Code animation workspace foundation
+## Phase 0 — Code project workspace
 
 - [x] React + TypeScript + Vite application
-- [x] Dark editor workspace with viewer, layers, inspector, and timeline
-- [x] Basic Canvas 2D objects (text, rectangle, ellipse)
-- [x] Basic object selection and drag
-- [x] Browser local autosave for current native project
-- [x] Native JSON project open/export
-- [ ] Verify latest CI build and browser smoke test
+- [x] Make the code project workspace the full-screen primary application
+- [x] Import one HTML entry file with selected companion CSS, JS, image, audio, video, and font files
+- [x] Show imported files in a project file list
+- [x] Run imported code in a sandboxed iframe, separate from the Studio document
+- [x] Provide live preview, source editing, and explicit apply/reload
+- [x] Preserve source edits when switching between files during the current session
+- [x] Capture common runtime errors, unhandled promise rejections, and console.error messages
+- [x] Validate preview messages against the iframe source and message marker
+- [ ] Verify complete import/edit/reload flow in a real browser
+- [ ] Add a browser smoke test
 
-## Phase 1 — External code project import
+## Phase 1 — Reliable project import and storage
 
-- [ ] Add an Import Project action in the editor.
-- [x] Accept a single HTML file with selected companion CSS/JS files.
-- [ ] Accept a ZIP containing an HTML/CSS/JS project.
-- [ ] Show a file manifest and identify the entry HTML file.
-- [ ] Keep imported source files in a separate project asset store.
-- [ ] Resolve relative paths for local images, fonts, audio, and video assets.
-- [ ] Show import validation errors with filename and line/column when available.
-- [x] Load the imported project in a sandboxed iframe, not the editor DOM.
-- [x] Provide Reload Preview and source-file tabs.
-- [ ] Support a documented `motion-project.json` manifest (see PROJECT_IMPORT.md).
+- [ ] ZIP import
+- [ ] Folder import and drag-and-drop
+- [ ] Project manifest with explicit HTML entry point
+- [ ] Correct nested relative-path resolution for CSS, JS, fonts, images, audio, and video
+- [ ] Support CSS url(...) assets and JavaScript module dependencies
+- [ ] Import validation with filename and line/column when available
+- [ ] Persist source files and assets in IndexedDB
+- [ ] Restore the last opened project after refresh
+- [ ] Export/download the complete project with its folder structure
 
-## Phase 2 — Preview bridge and inspectable DOM layers
+## Phase 2 — Code-aware animation timeline
 
-- [x] Validate iframe message source and bridge marker for preview events.
-- [x] Add preview ready/error/console events.
-- [ ] Add element-picking mode inside the preview.
-- [ ] Enumerate supported DOM elements with stable editor IDs.
-- [ ] Display selected DOM elements in the layer panel.
-- [ ] Clearly mark unsupported Canvas/WebGL/custom-rendered content as preview-only.
-- [ ] Preserve source code; store visual overrides separately.
-- [ ] Add an explicit source-edit/diff/apply workflow.
+- [ ] Define a small documented Studio bridge for imported projects
+- [ ] Expose project duration, FPS, current time, play, pause, and seek
+- [ ] Expose scene names, start/end times, and transition ranges
+- [ ] Expose editable text, narration lines, sound cues, and effect parameters
+- [ ] Synchronize Studio playhead with the imported animation
+- [ ] Add frame stepping and frame-accurate time display
+- [ ] Show scenes, narration, audio cues, and exposed parameters as separate tracks
+- [ ] Allow safe timeline edits through the bridge without silently rewriting source
+- [ ] Mark unsupported Canvas/WebGL internals as preview-only
 
-## Phase 3 — CapCut-style timeline
+## Phase 3 — Code editing and visual controls
 
-- [ ] Multiple tracks and clips
-- [ ] Drag clips and trim clip edges
-- [ ] Playhead scrubbing and frame stepping
-- [ ] FPS-aware frame/time conversion
-- [ ] Keyframe tracks for transform, opacity, color, and supported CSS properties
-- [ ] Easing curves and interpolation
-- [ ] Loop, delay, and animation-range controls
-- [ ] Multi-scene sequencing and transitions
+- [ ] Improve source editor with syntax highlighting and file diagnostics
+- [ ] Add find/replace and unsaved-change indicators
+- [ ] Add reversible source diffs before applying larger changes
+- [ ] Add element picking for DOM-based animations
+- [ ] Expose supported DOM elements as editable layers
+- [ ] Add inspector controls for bridge-exposed Canvas parameters
+- [ ] Add undo/redo and change history
+- [ ] Preserve original files and make every source change reversible
 
-## Phase 4 — Visual editing and AI assistance
+## Phase 4 — Debugging and Claude workflow
 
-- [ ] Inspector controls for selected imported DOM elements
-- [ ] Text, font, color, fill, size, position, rotation, scale, opacity
-- [ ] Animation property controls for supported CSS animations
-- [ ] Undo/redo and change history
-- [ ] AI assistant can explain code and propose edits
-- [ ] AI edits are shown as a diff and preview before apply
-- [ ] AI can target the selected layer, source file, scene, or time range
-- [ ] User approval required before applying code changes
+- [ ] Capture exact playhead time and frame number at failure
+- [ ] Capture scene, source file, line/column, stack trace, and reproduction steps
+- [ ] Add a structured diagnostics report
+- [ ] Copy and download the report for Claude Code
+- [ ] Allow user-approved AI explanations and proposed source diffs
+- [ ] Preview proposed edits before applying
 - [ ] Never expose API keys in the browser bundle
+- [ ] Do not claim automatic Claude Code control unless a real local/backend integration is configured
 
-## Phase 5 — Media, audio, and export
+## Phase 5 — Rendering and export
 
-- [ ] Image/video/audio asset bin
-- [ ] Audio waveform and volume/fade controls
-- [ ] Scene and composition settings
-- [ ] Deterministic frame capture at the chosen FPS
-- [ ] WebM export where browser support allows
-- [ ] Optional FFmpeg export service for MP4
+- [ ] Deterministic frame capture at project FPS
+- [ ] Capture the imported animation at an exact frame/time
+- [ ] Browser-supported WebM export
+- [ ] MP4 export through an optional FFmpeg rendering path
+- [ ] Preserve narration, audio cues, and sound effects
 - [ ] Export progress, cancellation, and useful failure diagnostics
+- [ ] Validate output duration, FPS, resolution, and audio sync
 
-## Phase 6 — Diagnostics and hosted workflow
+## Performance and safety requirements
 
-- [ ] Debug panel for preview errors and warnings
-- [ ] Capture playhead time and exact frame number at failure
-- [ ] Capture scene, selected layer, source file, stack trace, and reproduction steps
-- [ ] Copy diagnostic prompt for Claude Code
-- [ ] Download a sanitized diagnostic JSON file
-- [ ] Optional AI handoff only when a provider is configured and user approves
-- [ ] GitHub Pages/static-host compatibility checks
-- [ ] Browser smoke tests for import, preview, timeline, and project save/load
-
-## Acceptance principles
-
-- Never mark a feature complete because a button or mock panel exists.
-- Test the real user flow from import through preview and save.
-- Keep source files recoverable and separate from visual overrides.
-- A failed preview must not crash the editor shell.
-- Every error shown to the user should identify the relevant file and time/frame where possible.
+- Keep the Studio lightweight for integrated graphics and modest laptops.
+- Do not continuously render hidden previews or run unnecessary background loops.
+- Keep imported code isolated from the editor document.
+- Never put privileged credentials in imported code or the frontend bundle.
+- Do not claim arbitrary Canvas drawings can be split into independent editable layers.
+- Never mark a feature complete because a button or mock panel exists; test the actual user flow.
