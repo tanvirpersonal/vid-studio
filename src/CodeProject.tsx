@@ -68,7 +68,7 @@ export default function CodeProject({ onClose }: Props = {}) {
       const loaded = await Promise.all(Array.from(list).map(readFile));
       const html = loaded.find(f => /\.html?$/i.test(f.name));
       if (!html) throw new Error('No HTML entry file found. Select your .html file and its companion assets together.');
-      setFiles(loaded); setEntry(html.name); setActive(html.name); setSource(html.text); setDiagnostics([]);
+      setSaveProjectFiles(null); setFiles(loaded); setEntry(html.name); setActive(html.name); setSource(html.text); setDiagnostics([]);
       setPreview(makePreview(html, loaded)); setTab('preview');
       setStatus('Imported ' + loaded.length + ' files · ' + html.name);
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Import failed'); }
