@@ -31,7 +31,8 @@ A lightweight browser editor specifically for videos and animations authored wit
 - [x] Open the newly created project in the Studio source editor and live preview
 - [x] Save edited source files back into the selected local project folder
 - [ ] Add secure AI provider/backend integration so Studio itself can generate the final narration and code without a separate coding-agent step
-- [ ] Browse and reopen existing project folders from the repository
+- [x] Browse and load public hosted projects from `projects/index.json` on the deployed static site
+- [ ] Browse and reopen existing local project folders from the repository
 
 ## Phase 2 — Reliable project import and storage
 
