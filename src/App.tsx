@@ -1,6 +1,7 @@
+import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDownToLine, ArrowUpFromLine, Circle, Copy, Eye, EyeOff,
+  ArrowDownToLine, Circle, Copy, Eye, EyeOff,
   Film, FolderOpen, Grid3X3, Layers, Minus, MousePointer2, Pause, Play,
   Plus, Save, Settings2, Square, Type, ZoomIn, ZoomOut,
   Trash2, ChevronDown, Maximize2
@@ -54,7 +55,7 @@ export default function App() {
   const save=()=>{localStorage.setItem(STORE,JSON.stringify(project));setStatus('Project saved in this browser');};
   const exportProject=()=>{const blob=new Blob([JSON.stringify(project,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`${project.name.replace(/[^a-z0-9-_]/gi,'-')}.tms.json`;a.click();URL.revokeObjectURL(url);};
   const importProject=(file?:File)=>{if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(String(reader.result)) as Project;if(!Array.isArray(data.layers)||!data.width||!data.height)throw new Error('Not a Tanvir Motion project');setProject(data);setSelected(data.layers[0]?.id||null);setTime(0);setStatus('Project imported');}catch(e){alert(e instanceof Error?e.message:'Could not import project');}};reader.readAsText(file);};
-  const pointer=(e:React.PointerEvent<HTMLCanvasElement>)=>{const r=e.currentTarget.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};};
+  const pointer=(e:PointerEvent<HTMLCanvasElement>)=>{const r=e.currentTarget.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};};
   const down=(e:React.PointerEvent<HTMLCanvasElement>)=>{const p=pointer(e);const hit=[...project.layers].reverse().find(l=>l.visible&&!l.locked&&time>=l.start&&time<=l.start+l.duration&&p.x>=l.x&&p.x<=l.x+l.w&&p.y>=l.y&&p.y<=l.y+l.h);if(hit){setSelected(hit.id);dragRef.current={id:hit.id,x:p.x,y:p.y,lx:hit.x,ly:hit.y};e.currentTarget.setPointerCapture(e.pointerId);}else setSelected(null);};
   const move=(e:React.PointerEvent<HTMLCanvasElement>)=>{if(!dragRef.current)return;const p=pointer(e),d=dragRef.current;updateLayer(d.id,{x:Math.round(d.lx+p.x-d.x),y:Math.round(d.ly+p.y-d.y)});};
   const up=()=>{dragRef.current=null;};
