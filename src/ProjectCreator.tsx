@@ -102,7 +102,8 @@ export default function ProjectCreator({ onClose, onCreated }: Props) {
           const fh=await dir.getFileHandle(parts[parts.length-1],{create:true});
           const w=await fh.createWritable(); await w.write(file.text); await w.close();
         }
-      };\n      onCreated(files,'src/index.html',name.trim(),saveFiles);
+      };
+      onCreated(files,'src/index.html',name.trim(),saveFiles);
     } catch(e) { if((e as Error)?.name!=='AbortError') setError(e instanceof Error?e.message:'Could not create project folder.'); }
     finally { setBusy(false); }
   };
