@@ -4,13 +4,13 @@ This is the canonical implementation checklist. Keep it synchronized with the ac
 
 ## Product goal
 
-A browser-hosted, CapCut-inspired editor for the user's separately authored HTML/CSS/JavaScript 2D motion graphics.
+A browser-hosted editor specifically for the user's separately authored HTML/CSS/JavaScript animations and videos. Do not add unrelated generic video-editor or drawing-app workflows.
 
-**Import code project → isolated live preview → inspectable layers → editable timeline → visual/code edits → video export.**
+**Import code project → isolated live preview → source editing → code-aware scene timeline → diagnostics → video export.**
 
 The editor application and each imported animation project are separate. Importing a video-code project must never replace the editor itself.
 
-## Phase 0 — Existing foundation
+## Phase 0 — Code animation workspace foundation
 
 - [x] React + TypeScript + Vite application
 - [x] Dark editor workspace with viewer, layers, inspector, and timeline
@@ -23,20 +23,20 @@ The editor application and each imported animation project are separate. Importi
 ## Phase 1 — External code project import
 
 - [ ] Add an Import Project action in the editor.
-- [ ] Accept a single HTML file with companion CSS/JS files.
+- [x] Accept a single HTML file with selected companion CSS/JS files.
 - [ ] Accept a ZIP containing an HTML/CSS/JS project.
 - [ ] Show a file manifest and identify the entry HTML file.
 - [ ] Keep imported source files in a separate project asset store.
 - [ ] Resolve relative paths for local images, fonts, audio, and video assets.
 - [ ] Show import validation errors with filename and line/column when available.
-- [ ] Load the imported project in a sandboxed iframe, not the editor DOM.
-- [ ] Provide Reload Preview and source-file tabs.
+- [x] Load the imported project in a sandboxed iframe, not the editor DOM.
+- [x] Provide Reload Preview and source-file tabs.
 - [ ] Support a documented `motion-project.json` manifest (see PROJECT_IMPORT.md).
 
 ## Phase 2 — Preview bridge and inspectable DOM layers
 
-- [ ] Establish a strict, origin/source-validated `postMessage` bridge between editor and iframe.
-- [ ] Add preview ready/error/console events.
+- [x] Validate iframe message source and bridge marker for preview events.
+- [x] Add preview ready/error/console events.
 - [ ] Add element-picking mode inside the preview.
 - [ ] Enumerate supported DOM elements with stable editor IDs.
 - [ ] Display selected DOM elements in the layer panel.
