@@ -1,29 +1,46 @@
 # Tanvir Motion Studio
 
-A lightweight, browser-based, code-first 2D motion graphics editor. The main purpose of this project is to let the user keep HTML, CSS, and JavaScript animation projects in the workspace, preview them as a video composition, and edit supported elements through a CapCut-style visual editor and timeline.
+A lightweight, browser-based, code-first 2D motion graphics editor. The main purpose of this project is to let the user keep HTML, CSS, and JavaScript animation projects separately, load them into the hosted editor, preview them safely, and edit supported elements through a CapCut-style visual editor and timeline.
 
 ## Product direction
 
-**Code → Live composition preview → Editable layers and timeline → Video export**
+**Separate animation code → Import into Studio → Live preview → Editable layers/timeline → AI-assisted edits → Video export**
 
-This is not intended to become a generic drawing app. Code-authored motion graphics are the primary content.
+This is not intended to become a generic drawing app. Code-authored motion graphics are the primary content. Imported video/animation code remains separate from the editor application's own source.
 
-### How code projects should work
+## Documentation and AI coding instructions
 
-- Keep imported or authored HTML/CSS/JavaScript projects as project assets; do not flatten or discard the original source.
-- Render untrusted/imported HTML inside an isolated preview frame, separate from the editor UI.
-- Provide a code workspace for HTML, CSS, and JavaScript, with a live preview.
-- Inspect the rendered DOM and expose supported elements as visual layers.
-- Let the user edit common properties visually: text, fill, font, size, position, scale, rotation, opacity, visibility, duration, and supported animation parameters.
-- Reflect visual edits back into a structured project/override layer, and provide an explicit way to inspect or apply source changes. Do not silently rewrite user code.
-- Provide a CapCut-inspired timeline with tracks, clips, playhead, trimming, keyframes, and scene timing.
-- Preserve original code and assets when saving or exporting a project.
+Read these before making substantial changes:
 
-### Important compatibility boundary
+- [Claude Code project instructions](CLAUDE.md)
+- [Implementation roadmap and checklists](docs/ROADMAP.md)
+- [Architecture and data flow](docs/ARCHITECTURE.md)
+- [External HTML/CSS/JS import format](docs/PROJECT_IMPORT.md)
+- [Debug reports and Claude handoff](docs/DEBUGGING.md)
 
-Not every arbitrary JavaScript animation can be converted perfectly into editable timeline controls. DOM-based HTML/CSS animations are the first target for inspection and editing. Canvas, WebGL, complex runtime-generated graphics, and custom JavaScript effects should remain runnable in the isolated preview, but may initially expose only code-level controls or limited editable parameters. The editor must clearly distinguish editable elements from preview-only content rather than pretending every effect is natively editable.
+### Claude Code commands
 
-## Current status — Phase 1 foundation
+Run Claude Code from the repository root. These repository-local slash commands are stored in `.claude/commands/`:
+
+- `/studio-next` — implement the next unchecked roadmap item.
+- `/studio-import` — work on loading separate HTML/CSS/JS animation projects.
+- `/studio-debug` — diagnose a preview failure using its exact time/frame and source location.
+- `/studio-review` — review changes for bugs, security, performance, and regressions.
+
+Claude Code must read `CLAUDE.md` and the linked docs before editing. Each task should be small, preserve user code, update the roadmap, and run the build.
+
+## How external animation projects should work
+
+- Keep HTML, CSS, JavaScript, and media files in a separate project folder or ZIP.
+- Use the editor's future **Import Project** action to load those files without changing the editor application.
+- Preview imported code in an isolated iframe.
+- Expose supported DOM elements as editable visual layers; mark unsupported Canvas/WebGL/custom effects as preview-only.
+- Preserve original source code. Visual edits should be reversible overrides or explicit reviewed code diffs.
+- The diagnostics panel should identify the exact project, file, line, scene, playhead time, and frame, then prepare a report that can be copied into Claude Code.
+
+The import UI, isolated runtime, AI integration, and diagnostics handoff are roadmap items—not yet implemented in the current UI. See [ROADMAP.md](docs/ROADMAP.md) for the exact checklist.
+
+## Current status — Phase 0 foundation
 
 Implemented:
 - React + TypeScript + Vite application shell
@@ -36,28 +53,21 @@ Implemented:
 - Timeline ruler, layer lanes, clip timing display, playhead scrubbing, and playback
 - Browser-local autosave
 - Open and export structured `.tms.json` project files
+- Repository roadmap, architecture, import, diagnostics, and Claude Code instructions
 
 Not yet implemented:
-- HTML/CSS/JavaScript code workspace and isolated HTML importer
-- DOM-to-layer inspection and visual property overrides
+- External HTML/CSS/JavaScript project importer and code tabs
+- Sandboxed live preview and DOM-to-layer bridge
 - Keyframe animation and interpolation
 - Clip drag/trim editing on the timeline
 - Full undo/redo history
 - Image/video/audio media pipeline
 - Multi-scene project model
-- AI provider integration
+- AI provider integration and reviewed code edits
+- Timestamped diagnostics UI and one-click Claude report handoff
 - Server-side FFmpeg rendering
 
 The current timeline drives layer visibility by clip start/duration and controls the composition clock. It is not yet a keyframe animation system.
-
-## Planned implementation order
-
-1. **Code workspace and safe preview:** add HTML/CSS/JS editor tabs, project asset handling, and an isolated live preview.
-2. **DOM layer bridge:** inspect supported DOM elements and list them as editable visual layers without destroying their source code.
-3. **CapCut-style timeline:** tracks, clips, trimming, playhead, keyframes, and animation interpolation.
-4. **Visual inspector:** edit common element properties and supported CSS animation values; preserve changes as explicit project overrides.
-5. **Media and scenes:** images, video, audio, multiple scenes, and transitions.
-6. **Export:** deterministic frame rendering and an optional FFmpeg-based video export path.
 
 ## Run locally
 
@@ -71,22 +81,15 @@ npm run dev
 Production build:
 
 ```bash
+npm run typecheck
 npm run build
 npm run preview
 ```
 
 ## Current project format
 
-Projects are JSON documents with a `.tms.json` extension. The current schema stores composition dimensions, frame rate, duration, and visual layer properties. Browser autosave uses localStorage; exporting a project creates a portable JSON file. The project format will be extended to preserve source files, assets, and visual overrides.
+Projects are JSON documents with a `.tms.json` extension. The current schema stores composition dimensions, frame rate, duration, and visual layer properties. Browser autosave uses localStorage; exporting a project creates a portable JSON file. The project format will be extended to preserve imported source files, assets, layer mappings, and visual overrides.
 
 ## Architecture direction
 
-- `src/App.tsx`: current editor composition and interaction wiring
-- `src/styles.css`: dark studio interface
-- Future `src/code-editor/`: HTML/CSS/JS editing and project source management
-- Future `src/preview/`: isolated preview frame and safe messaging bridge
-- Future `src/engine/`: scene graph, DOM layer bridge, renderer, timeline clock, and interpolation
-- Future `src/features/`: assets, inspector, timeline, text, importer, and AI
-- Future `server/`: optional render service and FFmpeg worker
-
-The browser editor should remain usable without a backend. Imported code is user content: isolate it from the editor and never execute it in the editor application's own document.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the target module boundaries. The browser editor must remain usable without a backend. Imported code is untrusted user content: isolate it from the editor application and never execute it in the editor's own document.
