@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlignLeft, ArrowDownToLine, ArrowUpFromLine, Circle, Copy, Eye, EyeOff,
+  ArrowDownToLine, ArrowUpFromLine, Circle, Copy, Eye, EyeOff,
   Film, FolderOpen, Grid3X3, Layers, Minus, MousePointer2, Pause, Play,
-  Plus, Redo2, Save, Settings2, Square, Type, Undo2, Video, ZoomIn, ZoomOut,
-  Trash2, ChevronDown, Music2, Sparkles, Maximize2
+  Plus, Save, Settings2, Square, Type, ZoomIn, ZoomOut,
+  Trash2, ChevronDown, Maximize2
 } from 'lucide-react';
 
 type Kind = 'text' | 'rect' | 'circle';
@@ -59,7 +59,6 @@ export default function App() {
   const move=(e:React.PointerEvent<HTMLCanvasElement>)=>{if(!dragRef.current)return;const p=pointer(e),d=dragRef.current;updateLayer(d.id,{x:Math.round(d.lx+p.x-d.x),y:Math.round(d.ly+p.y-d.y)});};
   const up=()=>{dragRef.current=null;};
   const duration=project.duration;
-  const selectedPercent=selectedLayer?Math.max(0,Math.min(100,selectedLayer.start/duration*100)):0;
   const layersByTop=useMemo(()=>[...project.layers].reverse(),[project.layers]);
   return <div className="app-shell">
     <header className="topbar">
@@ -76,7 +75,7 @@ export default function App() {
     <main className="workspace">
       <aside className="left-panel">
         <div className="panel-tabs"><button className={panel==='assets'?'active':''} onClick={()=>setPanel('assets')}><FolderOpen size={14}/> Assets</button><button className={panel==='layers'?'active':''} onClick={()=>setPanel('layers')}><Layers size={14}/> Layers</button></div>
-        {panel==='assets'?<div className="asset-content"><div className="panel-heading">CREATE OBJECT</div><button className="asset-button" onClick={()=>addLayer('text')}><Type/><span><b>Text</b><small>Add typography</small></span><Plus size={14}/></button><button className="asset-button" onClick={()=>addLayer('rect')}><Square/><span><b>Rectangle</b><small>Add a shape</small></span><Plus size={14}/></button><button className="asset-button" onClick={()=>addLayer('circle')}><Circle/><span><b>Ellipse</b><small>Add a circle</small></span><Plus size={14}/></button><div className="panel-heading space-top">IMPORT</div><button className="asset-button" onClick={()=>alert('Image import is scheduled for the next Phase 1 increment.')}><ArrowUpFromLine/><span><b>Media</b><small>Images and video</small></span><Plus size={14}/></button><div className="asset-note">Assets added to the project will appear here.</div></div>:<div className="layer-list"><div className="panel-heading">COMPOSITION LAYERS <span>{project.layers.length}</span></div>{layersByTop.map(l=><div key={l.id} className={'layer-row '+(selected===l.id?'chosen':'')} onClick={()=>setSelected(l.id)}><button title={l.visible?'Hide layer':'Show layer'} onClick={e=>{e.stopPropagation();updateLayer(l.id,{visible:!l.visible});}}>{l.visible?<Eye size={14}/>:<EyeOff size={14}/>}</button><span className="layer-kind">{l.kind==='text'?<Type size={14}/>:l.kind==='rect'?<Square size={13}/>:<Circle size={13}/>}</span><span className="layer-name">{l.name}</span><button title={l.locked?'Unlock':'Lock'} onClick={e=>{e.stopPropagation();updateLayer(l.id,{locked:!l.locked});}}>{l.locked?'🔒':'·'}</button></div>)}</div>}
+        {panel==='assets'?<div className="asset-content"><div className="panel-heading">CREATE OBJECT</div><button className="asset-button" onClick={()=>addLayer('text')}><Type/><span><b>Text</b><small>Add typography</small></span><Plus size={14}/></button><button className="asset-button" onClick={()=>addLayer('rect')}><Square/><span><b>Rectangle</b><small>Add a shape</small></span><Plus size={14}/></button><button className="asset-button" onClick={()=>addLayer('circle')}><Circle/><span><b>Ellipse</b><small>Add a circle</small></span><Plus size={14}/></button><div className="panel-heading space-top">IMPORT</div><button className="asset-button" onClick={()=>alert('Image import is scheduled for the next Phase 1 increment.')}><ArrowUpFromLine/><span><b>Media</b><small>Images and video</small></span><Plus size={14}/></button><div className="asset-note">Image and video importing will be added as a dedicated media workflow after the core editing foundation.</div></div>:<div className="layer-list"><div className="panel-heading">COMPOSITION LAYERS <span>{project.layers.length}</span></div>{layersByTop.map(l=><div key={l.id} className={'layer-row '+(selected===l.id?'chosen':'')} onClick={()=>setSelected(l.id)}><button title={l.visible?'Hide layer':'Show layer'} onClick={e=>{e.stopPropagation();updateLayer(l.id,{visible:!l.visible});}}>{l.visible?<Eye size={14}/>:<EyeOff size={14}/>}</button><span className="layer-kind">{l.kind==='text'?<Type size={14}/>:l.kind==='rect'?<Square size={13}/>:<Circle size={13}/>}</span><span className="layer-name">{l.name}</span><button title={l.locked?'Unlock':'Lock'} onClick={e=>{e.stopPropagation();updateLayer(l.id,{locked:!l.locked});}}>{l.locked?'🔒':'·'}</button></div>)}</div>}
         <div className="left-footer"><span className="online-dot"/> Local project workspace</div>
       </aside>
       <section className="center-panel">
