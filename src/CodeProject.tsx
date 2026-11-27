@@ -1,0 +1,129 @@
+import { useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Code2, Download, FileCode2, FolderOpen, Play, RefreshCw, X } from 'lucide-react';
+
+type SourceFile = { name: string; text: string; type: string };
+type Props = { onClose: () => void };
+
+const bridge = `<script>
+(() => {
+  const report = (kind, message, detail) => {
+    try { parent.postMessage({ __tmsPreview: true, kind, message: String(message || ''), detail: String(detail || ''), at: performance.now() / 1000, href: location.href }, '*'); } catch {}
+  };
+  addEventListener('error', e => report('error', e.message || 'Runtime error', (e.filename || '') + ':' + (e.lineno || 0) + ':' + (e.colno || 0) + (e.error && e.error.stack ? '\\n' + e.error.stack : '')));
+  addEventListener('unhandledrejection', e => report('rejection', e.reason && e.reason.message || e.reason || 'Unhandled promise rejection', e.reason && e.reason.stack || ''));
+  const oldError = console.error.bind(console);
+  console.error = (...args) => { report('console', args.map(x => typeof x === 'string' ? x : (() => { try { return JSON.stringify(x); } catch { return String(x); } })()).join(' '), 'console.error'); oldError(...args); };
+  addEventListener('load', () => report('ready', 'Preview loaded', ''));
+})();
+</script>`;
+
+async function readFile(file: File): Promise<SourceFile> {
+  if (file.type.startsWith('image/') || file.type.startsWith('audio/') || file.type.startsWith('video/') || /\.(woff2?|ttf|otf)$/i.test(file.name)) {
+    const data = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file);
+    });
+    return { name: file.webkitRelativePath || file.name, text: data, type: file.type || 'application/octet-stream' };
+  }
+  return { name: file.webkitRelativePath || file.name, text: await file.text(), type: file.type || 'text/plain' };
+}
+
+function makePreview(entry: SourceFile, files: SourceFile[]) {
+  let html = entry.text;
+  const byName = new Map(files.map(f => [f.name.replace(/^.*\//, ''), f]));
+  const find = (path: string) => byName.get(path.split('/').pop() || path);
+  html = html.replace(/<link\b([^>]*?)href=(["'])([^"']+\.css(?:\?[^"']*)?)\2([^>]*)>/gi, (tag, before, quote, path) => {
+    const file = find(path); return file ? '<style>\n' + file.text + '\n</style>' : tag;
+  });
+  html = html.replace(/<script\b([^>]*?)src=(["'])([^"']+\.js(?:\?[^"']*)?)\2([^>]*)><\/script>/gi, (tag, before, quote, path) => {
+    const file = find(path); return file ? '<script>\n' + file.text + '\n<\/script>' : tag;
+  });
+  html = html.replace(/\b(src|href)=(["'])([^"']+)\2/gi, (attr, key, quote, path) => {
+    if (/^(https?:|data:|blob:|#|javascript:)/i.test(path)) return attr;
+    const file = find(path); return file && file.text.startsWith('data:') ? key + '=' + quote + file.text + quote : attr;
+  });
+  if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, match => match + bridge);
+  else html = bridge + html;
+  return html;
+}
+
+export default function CodeProject({ onClose }: Props) {
+  const [files, setFiles] = useState<SourceFile[]>([]);
+  const [active, setActive] = useState('');
+  const [entry, setEntry] = useState('');
+  const [source, setSource] = useState('');
+  const [preview, setPreview] = useState('');
+  const [diagnostics, setDiagnostics] = useState<{kind:string;message:string;detail:string;at:number}[]>([]);
+  const [tab, setTab] = useState<'preview'|'code'|'issues'>('preview');
+  const [status, setStatus] = useState('Import an HTML animation project to begin');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const currentFiles = useMemo(() => files.map(f => f.name === active ? {...f, text: source} : f), [files, active, source]);
+
+  const importFiles = async (list: FileList | null) => {
+    if (!list?.length) return;
+    try {
+      const loaded = await Promise.all(Array.from(list).map(readFile));
+      const html = loaded.find(f => /\.html?$/i.test(f.name));
+      if (!html) throw new Error('No HTML entry file found. Select your .html file and its companion assets together.');
+      setFiles(loaded); setEntry(html.name); setActive(html.name); setSource(html.text); setDiagnostics([]);
+      setPreview(makePreview(html, loaded)); setTab('preview');
+      setStatus('Imported ' + loaded.length + ' files · ' + html.name);
+    } catch (error) { setStatus(error instanceof Error ? error.message : 'Import failed'); }
+  };
+
+  const reload = () => {
+    const updated = currentFiles.map(f => f.name === entry ? {...f, text: source} : f);
+    const html = updated.find(f => f.name === entry);
+    if (!html) return;
+    setFiles(updated); setPreview(makePreview(html, updated)); setDiagnostics([]);
+    setStatus('Preview refreshed from current source');
+  };
+
+  const onMessage = (event: MessageEvent) => {
+    if (event.source !== frameRef.current?.contentWindow) return;
+    const data = event.data;
+    if (!data || data.__tmsPreview !== true || typeof data.message !== 'string') return;
+    if (data.kind === 'ready') setStatus('Preview running · ' + entry);
+    else setDiagnostics(old => [...old, { kind: String(data.kind || 'error'), message: data.message.slice(0, 2000), detail: String(data.detail || '').slice(0, 5000), at: Number(data.at) || 0 }].slice(-100));
+  };
+
+  const download = () => {
+    const html = currentFiles.find(f => f.name === entry);
+    if (!html) return;
+    const blob = new Blob([html.text], { type: 'text/html' });
+    const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = url; a.download = html.name.split('/').pop() || 'animation.html'; a.click(); URL.revokeObjectURL(url);
+  };
+
+  return <div className="code-project-backdrop">
+    <section className="code-project-window">
+      <header className="code-project-head">
+        <div className="code-project-brand"><span><Code2 size={17}/></span><div><b>CODE PROJECT WORKSPACE</b><small>HTML · CSS · JAVASCRIPT ANIMATION</small></div></div>
+        <div className="code-project-actions">
+          <button onClick={() => inputRef.current?.click()}><FolderOpen size={14}/> Import files</button>
+          <button onClick={reload} disabled={!entry}><RefreshCw size={14}/> Reload preview</button>
+          <button onClick={download} disabled={!entry}><Download size={14}/> Export HTML</button>
+          <button className="close-code-project" onClick={onClose} aria-label="Close"><X size={17}/></button>
+        </div>
+        <input ref={inputRef} type="file" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.svg,.png,.jpg,.jpeg,.webp,.gif,.mp3,.wav,.ogg,.mp4,.webm,.woff,.woff2,.ttf,.otf" onChange={e => { void importFiles(e.target.files); e.currentTarget.value = ''; }}/>
+      </header>
+      <div className="code-project-subbar"><span className="code-project-status"><i/> {status}</span><span>{files.length} source files · isolated preview</span></div>
+      <div className="code-project-main">
+        <aside className="code-file-list"><div className="code-section-label">PROJECT FILES</div>{files.map(file => <button key={file.name} className={active===file.name?'active':''} onClick={() => { setActive(file.name); setSource(file.text); setTab('code'); }}><FileCode2 size={14}/><span>{file.name.split('/').pop()}</span></button>)}{!files.length && <p>Select the HTML file plus any local CSS, JS and media files.</p>}</aside>
+        <div className="code-project-content">
+          <nav className="code-project-tabs"><button className={tab==='preview'?'active':''} onClick={()=>setTab('preview')}>LIVE PREVIEW</button><button className={tab==='code'?'active':''} onClick={()=>setTab('code')}>SOURCE EDITOR</button><button className={tab==='issues'?'active':''} onClick={()=>setTab('issues')}>DIAGNOSTICS {diagnostics.length>0 && <em>{diagnostics.length}</em>}</button></nav>
+          {tab==='preview' && <div className="code-preview-wrap">{preview ? <iframe ref={frameRef} title="Isolated animation preview" sandbox="allow-scripts allow-forms" srcDoc={preview} onLoad={() => setStatus('Preview frame loaded · waiting for animation')}/> : <div className="code-empty"><Code2 size={34}/><b>Your animation preview appears here</b><span>Import an HTML file and its companion assets to run the animation in an isolated frame.</span><button onClick={()=>inputRef.current?.click()}>Choose project files</button></div>}</div>}
+          {tab==='code' && <div className="code-editor-wrap"><div className="code-editor-toolbar"><span>{active || 'No source selected'}</span><button onClick={reload} disabled={!entry}>Apply changes & reload</button></div><textarea spellCheck={false} value={source} onChange={e=>setSource(e.target.value)} placeholder="Choose a source file from Project Files..."/></div>}
+          {tab==='issues' && <div className="diagnostics-wrap">{diagnostics.length ? [...diagnostics].reverse().map((d,i)=><article className="diagnostic-item" key={i}><div><AlertTriangle size={14}/><b>{d.kind.toUpperCase()}</b><time>{d.at.toFixed(2)}s</time></div><p>{d.message}</p>{d.detail && <pre>{d.detail}</pre>}</article>) : <div className="code-empty"><b>No preview errors captured</b><span>Runtime errors, rejected promises and console errors from the iframe will appear here.</span></div>}</div>}
+        </div>
+      </div>
+      <footer className="code-project-foot"><span>Imported code runs in a sandboxed iframe, separate from the Studio interface.</span><span>{entry ? 'Entry: '+entry : 'No project loaded'}</span></footer>
+    </section>
+    <MessageListener onMessage={onMessage}/>
+  </div>;
+}
+
+function MessageListener({ onMessage }: { onMessage: (event: MessageEvent) => void }) {
+  useMemo(() => { window.addEventListener('message', onMessage); return () => window.removeEventListener('message', onMessage); }, [onMessage]);
+  return null;
+}
