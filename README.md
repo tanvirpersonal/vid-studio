@@ -37,7 +37,8 @@ Local folder access requires a Chromium-based desktop browser (Chrome or Edge) a
 ## Current limitations
 
 - No ZIP or folder import yet; choose the HTML file and companion files together.
-- Relative paths are resolved only in simple cases. CSS url(...), JavaScript module imports, complex build-tool projects, and nested path collisions are not fully supported.
+- Relative paths (including `../`) and CSS url(...) assets are resolved and inlined. JavaScript module imports (`import './x.js'`) and build-tool projects are not supported yet.
+- Progress log and next steps for resuming work: see the end of [docs/ROADMAP.md](docs/ROADMAP.md).
 - Files imported as a loose selection are session-only. Projects created/opened from a selected local repository folder can be saved back into that folder.
 - Export downloads only the HTML entry file, not a complete packaged project.
 - The Studio does not yet extract scenes, timeline markers, narration, or sound effects automatically.
