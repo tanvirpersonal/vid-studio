@@ -74,6 +74,44 @@ export default function CodeProject({ onClose }: Props = {}) {
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Import failed'); }
   };
 
+  const openLocalProject = async () => {
+    try {
+      const picker = (window as any).showDirectoryPicker;
+      if (!picker) throw new Error('Local project folders require Chrome or Edge desktop.');
+      const folder = await picker({ mode: 'readwrite' });
+      const loaded: SourceFile[] = [];
+      const walk = async (dir: any, prefix = '') => {
+        for await (const handle of dir.values()) {
+          if (handle.kind === 'directory') await walk(handle, prefix + handle.name + '/');
+          else {
+            const file = await handle.getFile();
+            const item = await readFile(file);
+            loaded.push({ ...item, name: prefix + handle.name });
+          }
+        }
+      };
+      await walk(folder);
+      const manifest = loaded.find(file => file.name === 'project.json');
+      const meta = manifest ? JSON.parse(manifest.text) : null;
+      const requestedEntry = typeof meta?.entry === 'string' ? meta.entry : '';
+      const html = loaded.find(file => file.name === requestedEntry) || loaded.find(file => /\\.html?$/i.test(file.name));
+      if (!html) throw new Error('No HTML entry file found in the selected project folder.');
+      const saveFiles = async (updated: ProjectFile[]) => {
+        for (const file of updated) {
+          const parts = file.name.split('/'); let dir = folder;
+          for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true });
+          const handle = await dir.getFileHandle(parts[parts.length - 1], { create: true });
+          const writable = await handle.createWritable(); await writable.write(file.text); await writable.close();
+        }
+      };
+      setFiles(loaded); setEntry(html.name); setActive(html.name); setSource(html.text);
+      setSaveProjectFiles(() => saveFiles); setPreview(makePreview(html, loaded));
+      setDiagnostics([]); setTab('preview'); setStatus('Opened local project folder · ' + folder.name);
+    } catch (error) {
+      if ((error as Error)?.name !== 'AbortError') setStatus(error instanceof Error ? error.message : 'Could not open local project');
+    }
+  };
+
   const changeSource = (value: string) => {
     setSource(value);
     setFiles(old => old.map(file => file.name === active ? { ...file, text: value } : file));
@@ -112,6 +150,7 @@ export default function CodeProject({ onClose }: Props = {}) {
         <div className="code-project-brand"><span><Code2 size={17}/></span><div><b>TANVIR MOTION STUDIO</b><small>CODE-BASED VIDEO EDITOR · HTML / CSS / JS</small></div></div>
         <div className="code-project-actions">
           <button onClick={() => setProjectCreatorOpen(true)}><Sparkles size={14}/> New AI project</button>
+          <button onClick={() => void openLocalProject()}><FolderOpen size={14}/> Open repo project</button>
           <button onClick={() => inputRef.current?.click()}><FolderOpen size={14}/> Import animation project</button>
           <button onClick={() => void reload()} disabled={!entry}><RefreshCw size={14}/> {saveProjectFiles ? 'Save & reload' : 'Reload preview'}</button>
           <button onClick={download} disabled={!entry}><Download size={14}/> Export entry HTML</button>
