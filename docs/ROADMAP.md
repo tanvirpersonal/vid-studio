@@ -22,7 +22,18 @@ A lightweight browser editor specifically for videos and animations authored wit
 - [ ] Verify complete import/edit/reload flow in a real browser
 - [ ] Add a browser smoke test
 
-## Phase 1 — Reliable project import and storage
+## Phase 1 — AI video project creation and repository files
+
+- [x] Create a named project scaffold inside a user-selected local repository folder (Chrome/Edge File System Access API)
+- [x] Generate a project-specific HTML/CSS/JS video-production prompt from concept, duration, language, style, FPS and resolution
+- [x] Create voice-over script and scene-breakdown files with explicit AI writing requirements
+- [x] Create starter source files and project.json metadata
+- [x] Open the newly created project in the Studio source editor and live preview
+- [x] Save edited source files back into the selected local project folder
+- [ ] Add secure AI provider/backend integration so Studio itself can generate the final narration and code without a separate coding-agent step
+- [ ] Browse and reopen existing project folders from the repository
+
+## Phase 2 — Reliable project import and storage
 
 - [ ] ZIP import
 - [ ] Folder import and drag-and-drop
@@ -34,7 +45,7 @@ A lightweight browser editor specifically for videos and animations authored wit
 - [ ] Restore the last opened project after refresh
 - [ ] Export/download the complete project with its folder structure
 
-## Phase 2 — Code-aware animation timeline
+## Phase 3 — Code-aware animation timeline
 
 - [ ] Define a small documented Studio bridge for imported projects
 - [ ] Expose project duration, FPS, current time, play, pause, and seek
@@ -46,7 +57,7 @@ A lightweight browser editor specifically for videos and animations authored wit
 - [ ] Allow safe timeline edits through the bridge without silently rewriting source
 - [ ] Mark unsupported Canvas/WebGL internals as preview-only
 
-## Phase 3 — Code editing and visual controls
+## Phase 4 — Code editing and visual controls
 
 - [ ] Improve source editor with syntax highlighting and file diagnostics
 - [ ] Add find/replace and unsaved-change indicators
@@ -57,7 +68,7 @@ A lightweight browser editor specifically for videos and animations authored wit
 - [ ] Add undo/redo and change history
 - [ ] Preserve original files and make every source change reversible
 
-## Phase 4 — Debugging and Claude workflow
+## Phase 5 — Debugging and Claude workflow
 
 - [ ] Capture exact playhead time and frame number at failure
 - [ ] Capture scene, source file, line/column, stack trace, and reproduction steps
@@ -68,7 +79,7 @@ A lightweight browser editor specifically for videos and animations authored wit
 - [ ] Never expose API keys in the browser bundle
 - [ ] Do not claim automatic Claude Code control unless a real local/backend integration is configured
 
-## Phase 5 — Rendering and export
+## Phase 6 — Rendering and export
 
 - [ ] Deterministic frame capture at project FPS
 - [ ] Capture the imported animation at an exact frame/time
