@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Code2, Download, FileCode2, FolderOpen, RefreshCw, X } from 'lucide-react';
 
 type SourceFile = { name: string; text: string; type: string };
-type Props = { onClose: () => void };
+type Props = { onClose?: () => void };
 
 const bridge = `<script>
 (() => {
@@ -46,7 +46,7 @@ function makePreview(entry: SourceFile, files: SourceFile[]) {
   return html;
 }
 
-export default function CodeProject({ onClose }: Props) {
+export default function CodeProject({ onClose }: Props = {}) {
   const [files, setFiles] = useState<SourceFile[]>([]);
   const [active, setActive] = useState('');
   const [entry, setEntry] = useState('');
@@ -69,6 +69,11 @@ export default function CodeProject({ onClose }: Props) {
       setPreview(makePreview(html, loaded)); setTab('preview');
       setStatus('Imported ' + loaded.length + ' files · ' + html.name);
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Import failed'); }
+  };
+
+  const changeSource = (value: string) => {
+    setSource(value);
+    setFiles(old => old.map(file => file.name === active ? { ...file, text: value } : file));
   };
 
   const reload = () => {
@@ -98,12 +103,12 @@ export default function CodeProject({ onClose }: Props) {
   return <div className="code-project-backdrop">
     <section className="code-project-window">
       <header className="code-project-head">
-        <div className="code-project-brand"><span><Code2 size={17}/></span><div><b>CODE PROJECT WORKSPACE</b><small>HTML · CSS · JAVASCRIPT ANIMATION</small></div></div>
+        <div className="code-project-brand"><span><Code2 size={17}/></span><div><b>TANVIR MOTION STUDIO</b><small>CODE-BASED VIDEO EDITOR · HTML / CSS / JS</small></div></div>
         <div className="code-project-actions">
-          <button onClick={() => inputRef.current?.click()}><FolderOpen size={14}/> Import files</button>
+          <button onClick={() => inputRef.current?.click()}><FolderOpen size={14}/> Import animation project</button>
           <button onClick={reload} disabled={!entry}><RefreshCw size={14}/> Reload preview</button>
-          <button onClick={download} disabled={!entry}><Download size={14}/> Export HTML</button>
-          <button className="close-code-project" onClick={onClose} aria-label="Close"><X size={17}/></button>
+          <button onClick={download} disabled={!entry}><Download size={14}/> Export entry HTML</button>
+          {onClose && <button className="close-code-project" onClick={onClose} aria-label="Close"><X size={17}/></button>}
         </div>
         <input ref={inputRef} type="file" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.svg,.png,.jpg,.jpeg,.webp,.gif,.mp3,.wav,.ogg,.mp4,.webm,.woff,.woff2,.ttf,.otf" onChange={e => { void importFiles(e.target.files); e.currentTarget.value = ''; }}/>
       </header>
@@ -113,7 +118,7 @@ export default function CodeProject({ onClose }: Props) {
         <div className="code-project-content">
           <nav className="code-project-tabs"><button className={tab==='preview'?'active':''} onClick={()=>setTab('preview')}>LIVE PREVIEW</button><button className={tab==='code'?'active':''} onClick={()=>setTab('code')}>SOURCE EDITOR</button><button className={tab==='issues'?'active':''} onClick={()=>setTab('issues')}>DIAGNOSTICS {diagnostics.length>0 && <em>{diagnostics.length}</em>}</button></nav>
           {tab==='preview' && <div className="code-preview-wrap">{preview ? <iframe ref={frameRef} title="Isolated animation preview" sandbox="allow-scripts" srcDoc={preview} onLoad={() => setStatus('Preview frame loaded · waiting for animation')}/> : <div className="code-empty"><Code2 size={34}/><b>Your animation preview appears here</b><span>Import an HTML file and its companion assets to run the animation in an isolated frame.</span><button onClick={()=>inputRef.current?.click()}>Choose project files</button></div>}</div>}
-          {tab==='code' && <div className="code-editor-wrap"><div className="code-editor-toolbar"><span>{active || 'No source selected'}</span><button onClick={reload} disabled={!entry}>Apply changes & reload</button></div><textarea spellCheck={false} value={source} onChange={e=>setSource(e.target.value)} placeholder="Choose a source file from Project Files..."/></div>}
+          {tab==='code' && <div className="code-editor-wrap"><div className="code-editor-toolbar"><span>{active || 'No source selected'}</span><button onClick={reload} disabled={!entry}>Apply changes & reload</button></div><textarea spellCheck={false} value={source} onChange={e=>changeSource(e.target.value)} placeholder="Choose a source file from Project Files..."/></div>}
           {tab==='issues' && <div className="diagnostics-wrap">{diagnostics.length ? [...diagnostics].reverse().map((d,i)=><article className="diagnostic-item" key={i}><div><AlertTriangle size={14}/><b>{d.kind.toUpperCase()}</b><time>{d.at.toFixed(2)}s</time></div><p>{d.message}</p>{d.detail && <pre>{d.detail}</pre>}</article>) : <div className="code-empty"><b>No preview errors captured</b><span>Runtime errors, rejected promises and console errors from the iframe will appear here.</span></div>}</div>}
         </div>
       </div>
